@@ -1,0 +1,279 @@
+import {dailyUrl,storageTrends} from './storage-history.js';
+const el = id => document.getElementById(id);
+const fields = [
+  ['temperature_2m','Temperature','°C'], ['precipitation_probability','Rain chance','%'],
+  ['pressure_msl','Sea-level pressure',' hPa'], ['wind_speed_10m','Wind',' km/h'],
+  ['relative_humidity_2m','Humidity','%']
+];
+const num = Number.isFinite;
+const local = (t, options) => new Intl.DateTimeFormat('en-AU', {timeZone:'Australia/Melbourne', ...options}).format(new Date(t*1000));
+const time = t => local(t,{hour:'numeric',minute:'2-digit'});
+const stamp = t => local(t,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const fmt = (v,u) => num(v) ? v.toLocaleString('en-AU',{maximumFractionDigits:2})+u : 'Unavailable';
+const series = new Map();
+let active = null;
+function openTrend(key) {
+  const item=series.get(key);
+  if (!item) return;
+  tapDemoFinished=true;
+  for (const button of document.querySelectorAll('.tap-demo')) button.classList.remove('tap-demo');
+  active=key;
+  const storageView = el('storage-view');
+  el('storage-controls').hidden = !storageViews.includes(key);
+  if (!el('storage-controls').hidden) {
+    for (const option of storageView.options) option.disabled = !series.get(option.value)?.values.some(([,v])=>num(v));
+    storageView.value = key;
+  }
+  const ticks = el('storage-dates');
+  ticks.replaceChildren();
+  if (item.daily && item.values.length > 1) {
+    for (const index of [0, Math.floor((item.values.length-1)/2), item.values.length-1]) {
+      const label = document.createElement('span');
+      label.textContent = item.values[index][0].replace(/ \d{4}$/, '');
+      ticks.appendChild(label);
+    }
+  }
+  el('title').textContent=item.label;
+  el('period').textContent=item.period;
+  const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,640,220);
+  const points=item.values.filter(p=>num(p[1]));
+  const tbody=document.querySelector('tbody');
+  tbody.replaceChildren();
+  for (const [label,v] of item.values) {
+    const tr=tbody.insertRow();
+    tr.insertCell().textContent=label; tr.insertCell().textContent=fmt(v,item.unit);
+  }
+  const cursor=el('cursor'), dot=el('dot');
+  cursor.hidden=true;dot.hidden=true;
+  el('reading').textContent='';
+  canvas.onpointerdown=canvas.onpointermove=canvas.onkeydown=null;
+  canvas.tabIndex=points.length ? 0 : -1;
+  canvas.setAttribute('aria-disabled',String(!points.length));
+  if (points.length) {
+    const vs=points.map(p=>p[1]), low=Math.min(...vs), high=Math.max(...vs);
+    const scale = v => low===high ? 110 : 185-(v-low)/(high-low)*152;
+    ctx.strokeStyle='#c2d9eb';ctx.lineWidth=1;
+    for(const y of [32,110,185]){ctx.beginPath();ctx.moveTo(12,y);ctx.lineTo(628,y);ctx.stroke();}
+    ctx.beginPath();ctx.strokeStyle='#1164a2';ctx.lineWidth=3;
+    let connected=false;
+    item.values.forEach(([,v],i)=>{
+      if (!num(v)) {connected=false;return;}
+      const x=14+612*i/Math.max(1,item.values.length-1),y=scale(v);
+      if(connected)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+      connected=true;
+    });
+    ctx.stroke();
+    const last=item.values.length-1;
+    let index=last;
+    function select(position) {
+      index=Math.min(last,Math.max(0,position));
+      const [label,value]=item.values[index];
+      const x=(14+612*index/Math.max(1,last))/640*100+'%';
+      cursor.style.left=x;cursor.hidden=false;
+      dot.hidden=!num(value);
+      if(num(value)){dot.style.left=x;dot.style.top=scale(value)/220*100+'%';}
+      const detail=label+' · '+fmt(value,item.unit);
+      el('reading').textContent=detail;
+      canvas.setAttribute('aria-valuenow',String(index+1));
+      canvas.setAttribute('aria-valuetext',detail);
+    }
+    function track(event) {
+      const rect=canvas.getBoundingClientRect();
+      select(Math.round(((event.clientX-rect.left)/rect.width*640-14)/612*last));
+    }
+    canvas.setAttribute('aria-valuemax',String(last+1));
+    canvas.onpointerdown=event=>{
+      if(!event.isPrimary||event.button!==0)return;
+      canvas.setPointerCapture(event.pointerId);track(event);
+    };
+    canvas.onpointermove=event=>{
+      if(event.isPrimary&&(event.pointerType==='mouse'||canvas.hasPointerCapture(event.pointerId)))track(event);
+    };
+    canvas.onkeydown=event=>{
+      const positions={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:last};
+      if(Object.hasOwn(positions,event.key)){event.preventDefault();select(positions[event.key]);}
+    };
+    select(last);
+    el('range').textContent=points[0][0]+' to '+points.at(-1)[0]+' · Range '+fmt(low,item.unit)+' to '+fmt(high,item.unit);
+  } else el('range').textContent='No readings available.';
+  if(!el('trend').open) el('trend').showModal();
+}
+el('close').onclick=()=>el('trend').close();
+el('trend').onclose=()=>{active=null;};
+function condition(code,day){
+  if(code===0||code===1)return [day?'Mostly clear':'Clear night',day?'sun':'night'];
+  if(code===2||code===3)return [code===2?'Partly cloudy':'Overcast','cloud'];
+  if(code===45||code===48)return ['Fog','cloud'];
+  if([51,53,55,56,57].includes(code))return ['Drizzle','rain'];
+  if(code>=95)return ['Thunderstorms','rain'];
+  if([71,73,75,77,85,86].includes(code))return ['Snow','cloud'];
+  if(code>=61)return ['Rain or showers','rain'];
+  return ['Conditions unavailable',''];
+}
+async function loadWeather(){
+  try{
+    const res=await fetch('./data/weather.json');if(!res.ok)throw Error();
+    let weather=await res.json();
+    if(weather.saved){
+      try {
+        const live=await fetch('https://api.open-meteo.com/v1/forecast?latitude=-36.58669&longitude=145.0175&current=temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,pressure_msl,wind_speed_10m,weather_code&past_days=2&forecast_days=2&timeformat=unixtime',{signal:AbortSignal.timeout(6000)});
+        if(live.ok){const candidate=await live.json();if(candidate.current?.time>=weather.current.time)weather=candidate;}
+      }catch{}
+    }
+    const {current:c,hourly:h}=weather;
+    if(!num(c?.time)||!Array.isArray(h?.time))throw Error();
+    const i=h.time.findLastIndex(t=>t<=c.time);
+    if(i<0||c.time-h.time[i]>=3600)throw Error();
+    const next=i+1;
+    el('wxstamp').textContent=(weather.saved?'Saved model · ':'Model · ')+stamp(c.time);
+    el('temperature').textContent=fmt(c.temperature_2m,'°C');
+    const [desc,icon]=condition(c.weather_code,c.is_day);
+    const wet=h.weather_code?.[next];
+    const forecastRain=num(wet)&&condition(wet,1)[1]==='rain';
+    el('symbol').className='symbol-'+(forecastRain?'rain':icon);
+    el('condition').textContent=desc+(forecastRain?' · Rain forecast by '+time(h.time[next]):'');
+    const buttons=[];
+    for(const [key,label,unit] of fields){
+      const rain=key==='precipitation_probability';
+      const v=rain?h[key]?.[next]:c[key];
+      const values=h.time.flatMap((t,k)=> t>c.time-86400 && t<=c.time ? [[stamp(t),h[key]?.[k]]] : []);
+      series.set(key,{label,unit,values,period:rain?'Last 24 hourly model probabilities · rainfall likelihood':'Past 24 hours · hourly model estimates'});
+      const btn=document.createElement('button');btn.className='metric';
+      const a=document.createElement('span'),b=document.createElement('b');
+      a.textContent=rain&&h.time[next]?label+' by '+time(h.time[next]):label;
+      btn.disabled=!values.some(([,value])=>num(value));
+      if(key==='temperature_2m') el('temp-trend').disabled=btn.disabled;
+      b.textContent=fmt(v,unit);
+      if(key!=='temperature_2m' && !btn.disabled){
+        const link=document.createElement('span');
+        link.className='trend-link';
+        link.textContent='Trend';
+        btn.classList.add('weather-trend');
+        b.appendChild(link);
+      }
+      btn.append(a,b);btn.onclick=()=>openTrend(key);buttons.push(btn);
+    }
+    el('metrics').replaceChildren(...buttons);
+    const j=h.time.indexOf(h.time[i]-10800), end=h.pressure_msl?.[i], start=h.pressure_msl?.[j];
+    if(num(end)&&num(start)){
+      const delta=Math.round((end-start)*10)/10;
+      el('change').textContent='Pressure '+(delta<0?'fell '+fmt(-delta,' hPa'):delta>0?'rose '+fmt(delta,' hPa'):'held steady')+' over 3 hours to '+time(h.time[i])+'.';
+    }else el('change').textContent='Three-hour pressure change unavailable.';
+  }catch{
+    el('wxstamp').textContent=el('metrics').children.length?'Refresh unavailable · previous model reading shown.':'Weather feed unavailable. Try again shortly.';
+  }
+}
+async function loadBasin(){
+  try {
+    const response=await fetch('./data/basin.json');
+    if(!response.ok)throw Error('Basin update unavailable');
+    const {report:r,alert,checked,snapshot}=await response.json();
+    el('alert').textContent=alert?'Blue-green algae · '+alert+' (checked '+stamp(checked)+')':'Blue-green algae status unavailable. Check the GMW notices.';
+    if(!r)throw Error();
+    el('waterstamp').textContent=(snapshot?'Saved GMW report · ':'GMW report · ')+r.date;
+    const storage=el('storage');storage.firstElementChild.textContent='Capacity';
+    storage.lastElementChild.textContent=fmt(r.pct,'% full');
+    series.set('storage',{label:'Basin storage',unit:'%',values:r.months,period:'Monthly storage levels published by Goulburn-Murray Water · report dated '+r.date});
+    updateStorageButton();
+    el('waterdetails').textContent=[num(r.level)?fmt(r.level,' m AHD'):null,num(r.volume)?fmt(r.volume,' ML'):null,
+      num(r.last)?'Last year '+fmt(r.last,'% full'):null,num(r.weekly)?'Weekly '+(r.weekly>0?'+':'')+fmt(r.weekly,' percentage points'):null].filter(Boolean).join(' · ');
+  }catch{el('waterstamp').textContent='Storage update unavailable. See the dated GMW report.';
+    updateStorageButton();el('storage').lastElementChild.textContent='—';el('waterdetails').textContent='';
+    el('alert').textContent='Check GMW for the latest algae notices.';}
+}
+async function refresh(){
+  await Promise.all([loadWeather(),loadBasin(),loadGauge(),loadDailyStorage()]);
+  showTrendHints();
+  if(active)openTrend(active);
+}
+
+
+el('temp-trend').onclick=()=>openTrend('temperature_2m');
+
+const GAUGE_URL='./data/rain.json';
+const decodeGauge=report=>report;
+async function loadGauge(){
+  const button=el('rain-total'), value=button.querySelector('b');
+  try {
+    const response=await fetch(GAUGE_URL,{cache:'no-store'});
+    if(!response.ok)throw Error();
+    const report=decodeGauge(await response.json());
+    const readings=report.readings;
+    const [t,mm]=readings.at(-1);
+    const age=Date.now()/1000-t;
+    if(age< -300 || !num(t))throw Error();
+    const current=age<7200;
+    const label='Tatura rainfall since 9 am';
+    value.textContent=fmt(mm,' mm');
+    button.querySelector('span').textContent=current?label:label+' · last report';
+    button.title='Gauge report '+stamp(t);
+    series.set('gauge',{label,unit:' mm',period:'Bureau of Meteorology · measured at Tatura, near Rushworth. Cumulative gauge total since 9 am. Latest report '+stamp(t)+' local time.',values:readings.map(([time,amount])=>[stamp(time),amount])});
+    button.disabled=!readings.some(([,amount])=>num(amount));button.onclick=()=>openTrend('gauge');
+  }catch{
+    value.textContent='Unavailable';button.disabled=true;
+  }
+}
+const shareLink=document.querySelector('.share-link');
+shareLink.addEventListener('click',async event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const url=shareLink.href;
+  if(navigator.share){
+    event.preventDefault();
+    try{await navigator.share({title:'VWSKFA · Weather & water',url});}
+    catch(error){if(error.name!=='AbortError')location.assign(url);}
+  }else if(window.isSecureContext && navigator.clipboard){
+    event.preventDefault();
+    try{await navigator.clipboard.writeText(url);shareLink.textContent='Link copied';setTimeout(()=>{shareLink.textContent='Share public page';},2200);}
+    catch{location.assign(url);}
+  }
+});
+
+const storageViews = ['capacityDaily','levelDaily','storage'];
+let dailyStorageReady = false;
+let tapDemoFinished = false;
+const chosenStorage = () => storageViews.find(key=>series.get(key)?.values.some(([,v])=>num(v)));
+
+function updateStorageButton() {
+  const button = el('storage');
+  button.disabled = !dailyStorageReady || !chosenStorage();
+}
+
+function showTrendHints() {
+  if (tapDemoFinished) return;
+  tapDemoFinished = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const buttons = [el('storage'), el('temp-trend'), ...el('metrics').querySelectorAll('button'), el('rain-total')];
+  let delay = 0;
+  for (const button of buttons) {
+    if (button.disabled || !button.getClientRects().length) continue;
+    const repeats = button.id === 'storage' ? 3 : 1;
+    const duration = repeats === 3 ? 900 : 1200;
+    button.style.setProperty('--tap-delay', delay+'ms');
+    button.style.setProperty('--tap-duration', duration+'ms');
+    button.style.setProperty('--tap-count', repeats);
+    button.classList.add('tap-demo');
+    delay += duration * repeats;
+  }
+}
+el('storage').onclick = () => openTrend(chosenStorage());
+el('storage-view').onchange = event => openTrend(event.target.value);
+
+async function loadDailyStorage() {
+  for (const [url, saved] of [[dailyUrl,false], ['./storage-snapshot.json',true]]) {
+    try {
+      const response = await fetch(url,{signal:AbortSignal.timeout(7000)});
+      if (!response.ok) continue;
+      const trends = storageTrends(await response.json(), saved);
+      if (!trends.size) continue;
+      for (const [key, value] of trends) {
+        if (!saved || !series.has(key)) series.set(key, value);
+      }
+      break;
+    } catch { /* Try the dated snapshot if the upstream feed is unavailable. */ }
+  }
+  dailyStorageReady = true;
+  updateStorageButton();
+}
+
+refresh(); setInterval(refresh,15*60*1000);
