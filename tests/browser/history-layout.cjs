@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
 try{
  const target=process.argv[2] || 'https://vwskfa.github.io/';
- const sizes=process.argv[3]==='live'?[[390,620],[390,844],[1366,768]]:[[320,480],[375,550],[390,620],[390,740],[390,844],[430,932],[844,350],[768,700],[1024,600],[1366,768]];
+ const sizes=process.argv[3]==='live'?[[390,620],[393,794],[390,844],[1366,768]]:[[320,480],[375,550],[390,620],[390,740],[393,794],[390,844],[430,932],[844,350],[768,700],[1024,600],[1366,768]];
  for(const [width,height] of sizes){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true});
   const standalone=width<=430 && height>=844;
@@ -46,13 +46,11 @@ try{
     const header=await page.locator('header').boundingBox();
     const padding=await page.locator('main').evaluate(el=>parseFloat(getComputedStyle(el).paddingTop));
     assert.ok(header.y<=padding+1,'Unexpected space above header: '+header.y);
-    if(standalone){
-      const footer=await page.locator('footer').boundingBox();
-      const bottomPadding=await page.locator('main').evaluate(el=>parseFloat(getComputedStyle(el).paddingBottom));
-      assert.ok(padding>=47 && bottomPadding>=34,'Standalone safe areas');
-      assert.ok(height-footer.y-footer.height<=bottomPadding+1,'Unused space below standalone overview');
-    }
-
+    const footer=await page.locator('footer').boundingBox();
+    const bottomPadding=await page.locator('main').evaluate(el=>parseFloat(getComputedStyle(el).paddingBottom));
+    if(standalone)assert.ok(padding>=47 && bottomPadding>=34,'Standalone safe areas');
+    const unused=height-footer.y-footer.height-bottomPadding;
+    assert.ok(unused<=1,'Unused space below phone overview: '+unused+'px');
   }
   await page.getByRole('link',{name:'History',exact:true}).click();
   const date=page.locator('#dates button[aria-current=date]');await date.waitFor();await fit('calendar');await date.click();

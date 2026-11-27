@@ -329,7 +329,7 @@ figure img.map {max-height:42dvh}
 }
 
 @media (max-width:700px), (max-width:950px) and (max-height:475px) {
-  .park-overview {align-content:start}
+  .park-overview {align-content:space-between}
 }
 
 /* Use the space between the phone’s safe edges when launched from its icon. */
@@ -342,7 +342,7 @@ figure img.map {max-height:42dvh}
     padding-right:max(.5rem,env(safe-area-inset-right));
   }
 }
-@media (display-mode:standalone) and (max-width:700px) and (min-height:760px) {
+@media (max-width:700px) and (min-height:760px) {
   .park-overview figure img.map {max-height:26svh}
   .park-overview .weather-metrics,.park-overview .basin {padding:.55rem .65rem}
   .park-overview #metrics .metric {padding:.3rem .4rem}
