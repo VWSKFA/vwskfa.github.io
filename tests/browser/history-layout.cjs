@@ -4,10 +4,26 @@ const assert=require('node:assert/strict');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
 try{
  const target=process.argv[2] || 'https://vwskfa.github.io/';
- const sizes=process.argv[3]==='live'?[[390,620],[1366,768]]:[[320,480],[375,550],[390,620],[390,740],[844,350],[768,700],[1024,600],[1366,768]];
+ const sizes=process.argv[3]==='live'?[[390,620],[390,844],[1366,768]]:[[320,480],[375,550],[390,620],[390,740],[390,844],[430,932],[844,350],[768,700],[1024,600],[1366,768]];
  for(const [width,height] of sizes){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true});
+  const standalone=width<=430 && height>=844;
   await page.goto(target,{waitUntil:'domcontentloaded'});
+  if(standalone){
+    // Exercise the standalone CSS in a regular headless tab with sample safe
+    // insets. The actual iOS launch and system insets require a physical phone.
+    await page.evaluate(()=>{
+      const sheet=[...document.styleSheets].find(sheet=>sheet.href && new URL(sheet.href).pathname.endsWith('/style.css'));
+      const rules=[...sheet.cssRules].filter(rule=>rule.media?.mediaText.includes('display-mode: standalone'));
+      if(!rules.length)throw Error('Missing standalone layout');
+      for(const rule of rules){
+        rule.media.mediaText=rule.media.mediaText.replace('(display-mode: standalone)','all');
+        for(const styleRule of rule.cssRules){
+          styleRule.style.cssText=styleRule.style.cssText.replaceAll('env(safe-area-inset-top)','47px').replaceAll('env(safe-area-inset-bottom)','34px');
+        }
+      }
+    });
+  }
   await page.getByRole('button',{name:/UV Index · estimate/}).waitFor();
   await page.waitForFunction(()=>!document.querySelector('#waterdetails').textContent.includes('Loading')&&document.querySelector('#waterdetails').textContent.length>0);
   const fit=async name=>{
@@ -16,7 +32,7 @@ try{
    assert.ok(result.w<=width&&result.h<=height,name+' overflows '+width+'x'+height);
   };
   const phone=width<=700 || (width<=950 && height<=475);
-  if(!phone)await fit('overview');
+  await fit('overview');
   assert.equal(await page.locator('[data-panel]').count(),0,'Overview must not require a panel switch');
   async function visibleOverview(){
     for(const selector of ['header .history-open','figure img.map','.conditions-tile','.park-nav','.weather-metrics','.basin','footer .share-link']){
@@ -27,33 +43,16 @@ try{
   }
   await visibleOverview();
   if(phone){
-    const client=await page.context().newCDPSession(page);
-    const swipe=async distance=>{
-      const x=Math.floor(width/2),start=Math.floor(height*(distance<0 ? .9 : .1));
-      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start}]});
-      for(let step=1;step<=5;step++){
-        await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:start+step*distance/5}]});
-        await page.evaluate(()=>new Promise(requestAnimationFrame));
-      }
-      await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    };
-    const distance=240;
-    await swipe(-distance);
-    const bottom=await page.evaluate(()=>({y:scrollY,range:document.documentElement.scrollHeight-innerHeight,
-      width:document.documentElement.scrollWidth}));
-    assert.equal(bottom.range,200,'Expected 200px of phone scroll travel');
-    assert.ok(bottom.y>=bottom.range-1,'One ordinary swipe must reach the end');
-    assert.ok(bottom.width<=width,'Horizontal overflow');
-    await visibleOverview();
-    for(let i=0;i<10 && await page.evaluate(()=>scrollY<document.documentElement.scrollHeight-innerHeight-1);i++)await swipe(-distance);
-    assert.ok(await page.evaluate(()=>scrollY>=document.documentElement.scrollHeight-innerHeight-1),'Forward swipes must reach the end');
-    await visibleOverview();
-    for(let i=0;i<10 && await page.evaluate(()=>scrollY>1);i++)await swipe(distance);
-    assert.ok(await page.evaluate(()=>scrollY<=1),'Reverse swipe must return to the top');
-    await visibleOverview();
-    await client.detach();
-    console.log(width,height,'overview swipe',bottom.range);
+    const header=await page.locator('header').boundingBox();
+    const padding=await page.locator('main').evaluate(el=>parseFloat(getComputedStyle(el).paddingTop));
+    assert.ok(header.y<=padding+1,'Unexpected space above header: '+header.y);
+    if(standalone){
+      const footer=await page.locator('footer').boundingBox();
+      const bottomPadding=await page.locator('main').evaluate(el=>parseFloat(getComputedStyle(el).paddingBottom));
+      assert.ok(padding>=47 && bottomPadding>=34,'Standalone safe areas');
+      assert.ok(height-footer.y-footer.height<=bottomPadding+1,'Unused space below standalone overview');
+    }
+
   }
   await page.getByRole('link',{name:'History',exact:true}).click();
   const date=page.locator('#dates button[aria-current=date]');await date.waitFor();await fit('calendar');await date.click();
