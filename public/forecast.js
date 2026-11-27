@@ -1,3 +1,4 @@
+import {parkData} from './park-data.js';
 import {outlookUrl, usable, zone} from './forecast-source.js';
 
 const conditions = new Map([
@@ -45,7 +46,7 @@ function display(data) {
 async function load() {
   let count = 0;
   try {
-    const saved = await json('./data/outlook.json');
+    const saved = await parkData('outlook');
     count = display(saved);
     if (count === 7 && Date.now()-Date.parse(saved.retrieved)<6*3600_000) return;
   } catch {}

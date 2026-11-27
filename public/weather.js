@@ -1,3 +1,4 @@
+import {parkData} from './park-data.js';
 import {dailyUrl,storageTrends} from './storage-history.js';
 const el = id => document.getElementById(id);
 const fields = [
@@ -113,8 +114,7 @@ function condition(code,day){
 }
 async function loadWeather(){
   try{
-    const res=await fetch('./data/weather.json');if(!res.ok)throw Error();
-    let weather=await res.json();
+    let weather=await parkData('weather');
     if(weather.saved){
       try {
         const live=await fetch('https://api.open-meteo.com/v1/forecast?latitude=-36.58669&longitude=145.0175&current=temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,pressure_msl,wind_speed_10m,weather_code&past_days=2&forecast_days=2&timeformat=unixtime',{signal:AbortSignal.timeout(6000)});
@@ -166,9 +166,7 @@ async function loadWeather(){
 }
 async function loadBasin(){
   try {
-    const response=await fetch('./data/basin.json');
-    if(!response.ok)throw Error('Basin update unavailable');
-    const {report:r,alert,checked,snapshot}=await response.json();
+    const {report:r,alert,checked,snapshot}=await parkData('basin');
     el('alert').textContent=alert?'Blue-green algae · '+alert+' (checked '+stamp(checked)+')':'Blue-green algae status unavailable. Check the GMW notices.';
     if(!r)throw Error();
     el('waterstamp').textContent=(snapshot?'Saved GMW report · ':'GMW report · ')+r.date;
@@ -191,14 +189,11 @@ async function refresh(){
 
 el('temp-trend').onclick=()=>openTrend('temperature_2m');
 
-const GAUGE_URL='./data/rain.json';
-const decodeGauge=report=>report;
+
 async function loadGauge(){
   const button=el('rain-total'), value=button.querySelector('b');
   try {
-    const response=await fetch(GAUGE_URL,{cache:'no-store'});
-    if(!response.ok)throw Error();
-    const report=decodeGauge(await response.json());
+    const report=await parkData('rain');
     const readings=report.readings;
     const [t,mm]=readings.at(-1);
     const age=Date.now()/1000-t;
@@ -217,7 +212,7 @@ async function loadGauge(){
 const shareLink=document.querySelector('.share-link');
 shareLink.addEventListener('click',async event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-  const url=shareLink.href;
+  const url='https://vwskfa.github.io/';
   if(navigator.share){
     event.preventDefault();
     try{await navigator.share({title:'VWSKFA · Weather & water',url});}
@@ -262,9 +257,8 @@ el('storage-view').onchange = event => openTrend(event.target.value);
 async function loadDailyStorage() {
   for (const [url, saved] of [[dailyUrl,false], ['./storage-snapshot.json',true]]) {
     try {
-      const response = await fetch(url,{signal:AbortSignal.timeout(7000)});
-      if (!response.ok) continue;
-      const trends = storageTrends(await response.json(), saved);
+      const data = saved ? await (await fetch(url)).json() : await parkData('storageHistory');
+      const trends = storageTrends(data, saved);
       if (!trends.size) continue;
       for (const [key, value] of trends) {
         if (!saved || !series.has(key)) series.set(key, value);
@@ -276,4 +270,4 @@ async function loadDailyStorage() {
   updateStorageButton();
 }
 
-refresh(); setInterval(refresh,15*60*1000);
+refresh(); setInterval(refresh,5*60*1000);

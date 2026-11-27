@@ -1,8 +1,7 @@
+import {parkData} from './park-data.js';
 const zone='Australia/Melbourne';
 async function data(name) {
-  const res=await fetch('./data/'+name+'.json',{cache:'no-cache'});
-  if(!res.ok) throw Error('Feed unavailable');
-  return res.json();
+  return parkData(name);
 }
 // Compare Melbourne wall-clock times. Both one-hour windows fall in daylight.
 const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -45,4 +44,4 @@ async function refreshPressure() {
   } catch {field.textContent='Recent pressure trend unavailable.';}
 }
 refreshWindows();refreshPressure();
-setInterval(refreshWindows,60000);setInterval(refreshPressure,15*60000);
+setInterval(refreshWindows,60000);setInterval(refreshPressure,5*60000);

@@ -3,8 +3,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '7,22,37,52 * * * *'
 permissions:
   contents: read
   pages: write
@@ -25,12 +23,6 @@ jobs:
           node-version: '22'
       - uses: actions/configure-pages@v5
         id: site
-      - run: node refresh.mjs
-        env:
-          PAGES_URL: ${{ steps.site.outputs.base_url }}
-      - run: node lake-refresh.mjs
-        env:
-          PAGES_URL: ${{ steps.site.outputs.base_url }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

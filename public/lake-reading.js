@@ -1,12 +1,11 @@
+import {parkData} from './park-data.js';
 const zone = 'Australia/Melbourne';
 const displayDate = new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:zone});
 async function showWater() {
   const summary=document.getElementById('lake-summary');
   const detail=document.getElementById('lake-reading');
   try {
-    const res=await fetch('./data/lake-surface.json',{cache:'no-cache'});
-    if(!res.ok) throw Error();
-    const {reading:r}=await res.json();
+    const {reading:r}=await parkData('lake');
     if(!Number.isFinite(r?.celsius)||!Number.isFinite(Date.parse(r.time)))throw Error();
     const day=displayDate.format(new Date(r.time));
     if(summary) summary.textContent='Lake surface '+r.celsius+'°C ('+day+')';
