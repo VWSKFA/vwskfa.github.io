@@ -4,7 +4,7 @@ const el = id => document.getElementById(id);
 const fields = [
   ['temperature_2m','Temperature','°C'], ['precipitation_probability','Rain chance','%'],
   ['pressure_msl','Sea-level pressure',' hPa'], ['wind_speed_10m','Wind',' km/h'],
-  ['relative_humidity_2m','Humidity','%']
+  ['relative_humidity_2m','Humidity','%'], ['uv_index','UV Index · estimate','']
 ];
 const num = Number.isFinite;
 const local = (t, options) => new Intl.DateTimeFormat('en-AU', {timeZone:'Australia/Melbourne', ...options}).format(new Date(t*1000));
@@ -117,7 +117,7 @@ async function loadWeather(){
     let weather=await parkData('weather');
     if(weather.saved){
       try {
-        const live=await fetch('https://api.open-meteo.com/v1/forecast?latitude=-36.58669&longitude=145.0175&current=temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,pressure_msl,wind_speed_10m,weather_code&past_days=2&forecast_days=2&timeformat=unixtime',{signal:AbortSignal.timeout(6000)});
+        const live=await fetch('https://api.open-meteo.com/v1/forecast?latitude=-36.58669&longitude=145.0175&current=temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day,uv_index&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,pressure_msl,wind_speed_10m,weather_code,uv_index&past_days=2&forecast_days=2&timeformat=unixtime&timezone=Australia%2FMelbourne&daily=uv_index_max',{signal:AbortSignal.timeout(6000)});
         if(live.ok){const candidate=await live.json();if(candidate.current?.time>=weather.current.time)weather=candidate;}
       }catch{}
     }
@@ -154,7 +154,16 @@ async function loadWeather(){
       }
       btn.append(a,b);btn.onclick=()=>openTrend(key);buttons.push(btn);
     }
-    el('metrics').replaceChildren(...buttons);
+    const modelDay=local(c.time,{year:'numeric',month:'2-digit',day:'2-digit'});
+    const dayIndex=weather.daily?.time?.findIndex(t=>num(t)&&local(t,{year:'numeric',month:'2-digit',day:'2-digit'})===modelDay);
+    const peak=weather.daily?.uv_index_max?.[dayIndex];
+    const peakTile=document.createElement('div');
+    peakTile.className='metric';
+    const peakLabel=document.createElement('span'), peakValue=document.createElement('b');
+    peakLabel.textContent='Daily peak UV · forecast';
+    peakValue.textContent=fmt(peak,'');
+    peakTile.append(peakLabel,peakValue);
+    el('metrics').replaceChildren(...buttons,peakTile);
     const j=h.time.indexOf(h.time[i]-10800), end=h.pressure_msl?.[i], start=h.pressure_msl?.[j];
     if(num(end)&&num(start)){
       const delta=Math.round((end-start)*10)/10;

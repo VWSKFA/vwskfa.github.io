@@ -7,9 +7,9 @@ import {dailyUrl, storageTrends} from './public/storage-history.js';
 const forecast = new URL('https://api.open-meteo.com/v1/forecast');
 forecast.search = new URLSearchParams({
   latitude: '-36.58669', longitude: '145.0175', timeformat: 'unixtime',
-  past_days: '2', forecast_days: '2',
-  hourly: 'temperature_2m,relative_humidity_2m,precipitation_probability,pressure_msl,wind_speed_10m,weather_code',
-  current: 'temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day'
+  past_days: '2', forecast_days: '2', timezone: 'Australia/Melbourne', daily: 'uv_index_max',
+  hourly: 'temperature_2m,relative_humidity_2m,precipitation_probability,pressure_msl,wind_speed_10m,weather_code,uv_index',
+  current: 'temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day,uv_index'
 });
 async function get(url, type) {
   const r = await fetch(url, {signal: AbortSignal.timeout(12000)});
