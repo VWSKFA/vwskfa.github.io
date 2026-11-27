@@ -38,13 +38,18 @@ try{
       await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     };
-    await swipe(-100);
+    const distance=Math.min(200,Math.floor(height/3));
+    await swipe(-distance);
     const bottom=await page.evaluate(()=>({y:scrollY,range:document.documentElement.scrollHeight-innerHeight,
       width:document.documentElement.scrollWidth}));
-    assert.ok(bottom.range===8 && bottom.y>=bottom.range-1,'Expected a short native swipe: '+JSON.stringify(bottom));
+    assert.equal(bottom.range,height,'Expected one viewport of native scroll travel');
+    assert.ok(bottom.y>8,'A swipe must move past the old 8px limit');
     assert.ok(bottom.width<=width,'Horizontal overflow');
     await visibleOverview();
-    await swipe(100);
+    for(let i=0;i<10 && await page.evaluate(()=>scrollY<document.documentElement.scrollHeight-innerHeight-1);i++)await swipe(-distance);
+    assert.ok(await page.evaluate(()=>scrollY>=document.documentElement.scrollHeight-innerHeight-1),'Forward swipes must reach the end');
+    await visibleOverview();
+    for(let i=0;i<10 && await page.evaluate(()=>scrollY>1);i++)await swipe(distance);
     assert.ok(await page.evaluate(()=>scrollY<=1),'Reverse swipe must return to the top');
     await visibleOverview();
     await client.detach();

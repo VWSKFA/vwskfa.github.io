@@ -328,10 +328,10 @@ figure img.map {max-height:42dvh}
   footer .share-link{padding:.24rem .55rem}
 }
 
-/* A little native scroll travel below the final link lets the phone browser
-   respond to a swipe while the entire overview stays within the viewport. */
+/* Give the mobile browser a full viewport of native swipe travel while
+   the overview stays visible, including the last link. */
 @media (pointer:coarse) and (max-width:700px),
        (pointer:coarse) and (max-width:950px) and (max-height:475px) {
   .park-overview {position:sticky;top:0}
-  body:has(> .park-overview)::after {content:"";display:block;height:8px}
+  body:has(> .park-overview)::after {content:"";display:block;height:100vh;height:100dvh}
 }
