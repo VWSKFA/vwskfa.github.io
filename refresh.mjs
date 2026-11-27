@@ -68,5 +68,8 @@ if (outlook) {
   await writeFile('public/data/outlook.json', JSON.stringify(outlook));
 } else if (process.env.PAGES_URL) {
   const last = await previous('outlook', 'public/data/outlook.json');
-  if (usable(last.daily)) await writeFile('public/data/outlook.json', JSON.stringify(last));
+  const bundled = JSON.parse(await readFile('public/data/outlook.json','utf8'));
+  if (usable(last.daily) && Date.parse(last.retrieved) > Date.parse(bundled.retrieved)) {
+    await writeFile('public/data/outlook.json', JSON.stringify(last));
+  }
 }

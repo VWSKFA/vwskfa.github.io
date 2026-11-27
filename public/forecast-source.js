@@ -8,6 +8,8 @@ outlookUrl.search = new URLSearchParams({
 export function usable(daily) {
   return Array.isArray(daily?.time) && daily.time.length === 7 &&
     daily.time.every(day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)) &&
+    ['sunrise','sunset'].every(key => Array.isArray(daily[key]) && daily[key].length === 7 &&
+      daily[key].every((value,i) => typeof value === 'string' && value.startsWith(daily.time[i]+'T') && Number.isFinite(Date.parse(value+'Z')))) &&
     fields.every(key => Array.isArray(daily[key]) && daily[key].length === 7) &&
     daily.temperature_2m_max.some(Number.isFinite);
 }
