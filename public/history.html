@@ -1,0 +1,11 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e3f3ff"><title>Weather history · VWSKFA</title><link rel="stylesheet" href="./history.css"></head>
+<body><main><header><a href="./index.html?v=history1">‹ Weather</a><h1>Weather history</h1><span>Sapling Point</span></header>
+<div class="panels">
+<section id="calendar" aria-label="Calendar"><div class="bar"><button id="prev-month" aria-label="Previous available month">‹</button><h2 id="month">Calendar</h2><button id="next-month" aria-label="Next available month">›</button></div>
+<div class="week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="dates"></div><p class="note" id="guide">Select a date to see the day ending at 9 am.</p></section>
+<section id="details" aria-label="Day detail" hidden><div class="bar"><button id="prev-day" aria-label="Previous available day">‹</button><h2 id="day"></h2><button id="next-day" aria-label="Next available day">›</button></div>
+<p id="period"></p><p id="total"></p>
+<div class="controls"><button id="pick">Calendar</button><select id="field" aria-label="Chart reading"><option value="7">Hourly rainfall</option><option value="1">Temperature</option><option value="2">Humidity</option><option value="3">Pressure</option><option value="4">Wind</option><option value="5">UV estimate</option></select></div><label id="detail-option" hidden><input id="detail-mode" type="checkbox"> Latest readings</label>
+<canvas id="chart" aria-label="Hourly trend"></canvas><input id="cursor" type="range" min="0" value="0" step="1" aria-label="Reading time">
+<output id="value" aria-live="polite"></output><small id="source"></small></section>
+</div><p role="status" id="status">Loading recorded days…</p></main><script type="module" src="./history.js"></script></body></html>

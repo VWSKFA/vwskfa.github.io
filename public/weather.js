@@ -280,3 +280,10 @@ async function loadDailyStorage() {
 }
 
 refresh(); setInterval(refresh,5*60*1000);
+
+for(const button of document.querySelectorAll('[data-panel]')){
+  button.addEventListener('click',()=>{
+    document.body.classList.toggle('water-view',button.dataset.panel==='water');
+    for(const item of document.querySelectorAll('[data-panel]'))item.setAttribute('aria-pressed',String(item===button));
+  });
+}
