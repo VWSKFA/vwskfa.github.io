@@ -42,8 +42,8 @@ try{
     await swipe(-distance);
     const bottom=await page.evaluate(()=>({y:scrollY,range:document.documentElement.scrollHeight-innerHeight,
       width:document.documentElement.scrollWidth}));
-    assert.equal(bottom.range,height,'Expected one viewport of native scroll travel');
-    assert.ok(bottom.y>8,'A swipe must move past the old 8px limit');
+    assert.equal(bottom.range,64,'Expected a short swipe range');
+    assert.ok(bottom.y>=bottom.range-1,'One ordinary swipe must reach the end');
     assert.ok(bottom.width<=width,'Horizontal overflow');
     await visibleOverview();
     for(let i=0;i<10 && await page.evaluate(()=>scrollY<document.documentElement.scrollHeight-innerHeight-1);i++)await swipe(-distance);

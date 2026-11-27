@@ -236,7 +236,7 @@ figure img.map {max-height:42dvh}
   main {grid-template-areas:"head head" "map sky" "map nav" "metrics metrics" "basin basin" "credit credit";
     grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);padding:.35rem .55rem;gap:.25rem .45rem}
   header .trend-hint {display:none}
-  figure img.map {max-height:20dvh}
+  figure img.map {max-height:20svh}
   .conditions-tile {align-self:end}
   .park-nav {flex-wrap:wrap;align-self:start;gap:.2rem}
   .park-nav a {padding:.3em .45em;font-size:.76rem}
@@ -266,7 +266,7 @@ figure img.map {max-height:42dvh}
   main {grid-template-areas:"head head head" "map metrics basin" "sky metrics basin" "nav credit credit";
     grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,1.15fr);
     padding:.3rem .6rem;gap:.3rem .5rem}
-  figure img.map {max-height:30dvh}
+  figure img.map {max-height:30svh}
   header {padding:.25rem .65rem}
   .conditions-tile {display:block}
   .weather-metrics,.basin {align-self:start;padding:.35rem .5rem}
@@ -276,7 +276,7 @@ figure img.map {max-height:42dvh}
   .conditions-tile{align-self:center}
   .park-nav{gap:.15rem;flex-wrap:nowrap;justify-content:center}
   .park-nav a{font-size:.7rem;white-space:nowrap;padding:.24rem .25rem}
-  figure img.map{max-height:15dvh}
+  figure img.map{max-height:15svh}
   #metrics .metric b{white-space:normal}
   .basin .radar-open{display:inline-block;line-height:1.18;padding:.13rem .4rem}
   .basin h2,.basin .meta{display:inline;line-height:1.15}
@@ -328,10 +328,10 @@ figure img.map {max-height:42dvh}
   footer .share-link{padding:.24rem .55rem}
 }
 
-/* Give the mobile browser a full viewport of native swipe travel while
+/* Give the mobile browser a short native swipe while
    the overview stays visible, including the last link. */
 @media (pointer:coarse) and (max-width:700px),
        (pointer:coarse) and (max-width:950px) and (max-height:475px) {
   .park-overview {position:sticky;top:0}
-  body:has(> .park-overview)::after {content:"";display:block;height:100vh;height:100dvh}
+  body:has(> .park-overview)::after {content:"";display:block;height:64px}
 }
