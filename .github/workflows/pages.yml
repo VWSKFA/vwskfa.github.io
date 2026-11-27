@@ -28,6 +28,9 @@ jobs:
       - run: node refresh.mjs
         env:
           PAGES_URL: ${{ steps.site.outputs.base_url }}
+      - run: node lake-refresh.mjs
+        env:
+          PAGES_URL: ${{ steps.site.outputs.base_url }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

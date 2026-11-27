@@ -3,7 +3,7 @@ export const fields = ['weather_code', 'temperature_2m_min', 'temperature_2m_max
 export const outlookUrl = new URL('https://api.open-meteo.com/v1/forecast');
 outlookUrl.search = new URLSearchParams({
   latitude: '-36.555', longitude: '145.100', timezone: zone,
-  daily: fields.join(','), forecast_days: '7'
+  daily: [...fields, 'sunrise', 'sunset'].join(','), forecast_days: '7'
 });
 export function usable(daily) {
   return Array.isArray(daily?.time) && daily.time.length === 7 &&
