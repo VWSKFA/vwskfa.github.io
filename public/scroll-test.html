@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Safari scroll test · VWSKFA</title>
+<style>
+  body { margin: 0; color: #132f4a; background: #e3f3ff; font: 1rem/1.45 system-ui, sans-serif; }
+  main { padding: 1rem; }
+  header { position: sticky; top: 0; background: #e3f3ff; padding: .5rem 0; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  p { margin: .5rem 0; }
+  #marker { margin-top: 110vh; margin-bottom: 35vh; padding: 1rem; background: white; border-radius: .75rem; }
+  a { color: #135780; }
+</style>
+<main>
+  <header><h1>Safari scroll test</h1><p>Leave the screen untouched for two seconds.</p></header>
+  <section id="marker"><strong>● Scroll target</strong><p>If you can see this dot, check whether the address bar is still showing.</p><a href="./">Back to park weather</a></section>
+</main>
+<script>
+  history.scrollRestoration = 'manual';
+  window.addEventListener('load', () => {
+    window.scrollTo(0, 0);
+    setTimeout(() => {
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('marker').scrollIntoView({
+        block: 'center',
+        behavior: reducedMotion ? 'instant' : 'smooth'
+      });
+    }, 1800);
+  });
+</script>
+</html>
