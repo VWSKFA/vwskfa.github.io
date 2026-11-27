@@ -29,7 +29,7 @@ try{
   if(phone){
     const client=await page.context().newCDPSession(page);
     const swipe=async distance=>{
-      const x=Math.floor(width/2),start=Math.floor(height/2);
+      const x=Math.floor(width/2),start=Math.floor(height*(distance<0 ? .9 : .1));
       await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start}]});
       for(let step=1;step<=5;step++){
         await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:start+step*distance/5}]});
@@ -38,11 +38,11 @@ try{
       await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     };
-    const distance=Math.min(200,Math.floor(height/3));
+    const distance=240;
     await swipe(-distance);
     const bottom=await page.evaluate(()=>({y:scrollY,range:document.documentElement.scrollHeight-innerHeight,
       width:document.documentElement.scrollWidth}));
-    assert.equal(bottom.range,64,'Expected a short swipe range');
+    assert.equal(bottom.range,200,'Expected 200px of phone scroll travel');
     assert.ok(bottom.y>=bottom.range-1,'One ordinary swipe must reach the end');
     assert.ok(bottom.width<=width,'Horizontal overflow');
     await visibleOverview();
