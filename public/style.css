@@ -215,3 +215,6 @@ header .trend-hint {
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   header .trend-hint { max-width: none; }
 }
+
+.radar-open {display:inline-flex;align-items:center;gap:.45em;padding:.28em .65em;border:1px solid #a4c7df;border-radius:1rem;background:#e4f4ff;color:#104b71;font:650 .83rem/1.3 var(--face);text-decoration:none}
+.radar-open:hover,.radar-open:focus-visible {background:#c9e9ff;text-decoration:underline}

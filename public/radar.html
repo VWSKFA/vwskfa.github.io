@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e3f3ff">
+  <title>Waranga Basin · Rain &amp; wind map</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:#173953;background:#e6f4fe;font:1rem/1.45 system-ui,sans-serif}
+    main{max-width:78rem;margin:auto;padding:clamp(.7rem,2vw,1.7rem);display:grid;gap:.7rem}
+    a{color:#155a85;text-underline-offset:.2em}
+    header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+    h1{margin:0;font-size:clamp(1.55rem,4vw,2.5rem);letter-spacing:-.035em}
+    nav{display:flex;gap:.4rem;flex-wrap:wrap}
+    nav a{display:inline-block;padding:.55rem 1rem;border:1px solid #98bcd3;border-radius:2rem;background:#f8fcff;text-decoration:none;font-weight:650}
+    nav a[aria-current=true]{background:#164f74;color:white;border-color:#164f74}
+    iframe{width:100%;height:clamp(22rem,64dvh,49rem);border:1px solid #98bcd3;border-radius:.85rem;background:#dceaf1}
+    p{margin:0}footer{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem}
+    @media (max-height:500px){iframe{height:75dvh;min-height:15rem}}
+  </style>
+</head>
+<body>
+<main>
+  <header><h1>Waranga Basin</h1><a href="./">Back to park conditions</a></header>
+  <nav aria-label="Weather map layers">
+    <a id="rain" href="#rain" aria-current="true">Rain radar</a>
+    <a id="wind" href="#wind">Wind forecast</a>
+  </nav>
+  <p id="caption">Recent radar observations show where rain has been detected around the basin.</p>
+  <iframe id="map" title="Waranga Basin rain radar" allowfullscreen></iframe>
+  <footer aria-label="Yarrawonga radar from the Bureau of Meteorology">
+    <a href="https://reg.bom.gov.au/products/IDR493.loop.shtml">BOM rain radar loop</a>
+    <a href="https://reg.bom.gov.au/products/IDR49I.loop.shtml">BOM Doppler wind loop</a>
+  </footer>
+  <p><small>Doppler colours show motion towards or away from the Yarrawonga radar.</small></p>
+</main>
+<script type="module">
+  function showLayer() {
+    const wind = location.hash === '#wind';
+    const layer = wind ? 'wind' : 'radar';
+    const params = new URLSearchParams({
+      type: 'map', location: 'coordinates', lat: '-36.555', lon: '145.100', zoom: '8',
+      overlay: layer, product: wind ? 'ecmwf' : 'radar', level: 'surface', marker: 'true',
+      metricWind: 'km/h', metricRain: 'mm', metricTemp: '°C'
+    });
+    const map = document.getElementById('map');
+    map.title = wind ? 'Waranga Basin surface wind forecast' : 'Waranga Basin rain radar';
+    map.src = 'https://embed.windy.com/embed.html?' + params;
+    document.getElementById('rain').setAttribute('aria-current', String(!wind));
+    document.getElementById('wind').setAttribute('aria-current', String(wind));
+    document.getElementById('caption').textContent = wind
+      ? 'Forecast surface wind speed and direction. Use the timeline to see how the wind may change.'
+      : 'Recent radar observations show where rain has been detected around the basin.';
+  }
+  addEventListener('hashchange', showLayer);
+  showLayer();
+</script>
+</body>
+</html>
