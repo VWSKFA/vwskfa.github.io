@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
 try{
  const target=process.argv[2] || 'https://vwskfa.github.io/';
- const sizes=process.argv[3]==='live'?[[390,620],[1366,768]]:[[320,480],[375,550],[390,620],[390,740],[844,350],[1024,600],[1366,768]];
+ const sizes=process.argv[3]==='live'?[[390,620],[1366,768]]:[[320,480],[375,550],[390,620],[390,740],[844,350],[768,700],[1024,600],[1366,768]];
  for(const [width,height] of sizes){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true});
   await page.goto(target,{waitUntil:'domcontentloaded'});
@@ -16,8 +16,11 @@ try{
    assert.ok(result.w<=width&&result.h<=height,name+' overflows '+width+'x'+height);
   };
   await fit('overview');
-  const basin=page.getByRole('button',{name:'Basin',exact:true});
-  if(await basin.isVisible()){await basin.click();await page.locator('#waterstamp').waitFor();await fit('basin');}
+  assert.equal(await page.locator('[data-panel]').count(),0,'Overview must not require a panel switch');
+  for(const selector of ['figure img.map','.weather-metrics','#waterdetails','#alert','header .history-open']){
+    const box=await page.locator(selector).boundingBox();
+    assert.ok(box && box.height>0 && box.y>=0 && box.y+box.height<=height+1,selector+' is off screen');
+  }
   await page.getByRole('link',{name:'History',exact:true}).click();
   const date=page.locator('#dates button[aria-current=date]');await date.waitFor();await fit('calendar');await date.click();
   await page.locator('#details').waitFor();await page.locator('#field').selectOption('5');await page.locator('#value').waitFor();

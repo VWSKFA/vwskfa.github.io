@@ -132,7 +132,7 @@ async function loadWeather(){
     const wet=h.weather_code?.[next];
     const forecastRain=num(wet)&&condition(wet,1)[1]==='rain';
     el('symbol').className='symbol-'+(forecastRain?'rain':icon);
-    el('condition').textContent=desc+(forecastRain?' · Rain forecast by '+time(h.time[next]):'');
+    el('condition').textContent=desc+(forecastRain?' · Rain by '+time(h.time[next]):'');
     const buttons=[];
     for(const [key,label,unit] of fields){
       const rain=key==='precipitation_probability';
@@ -141,7 +141,7 @@ async function loadWeather(){
       series.set(key,{label,unit,values,period:rain?'Last 24 hourly model probabilities · rainfall likelihood':'Past 24 hours · hourly model estimates'});
       const btn=document.createElement('button');btn.className='metric';
       const a=document.createElement('span'),b=document.createElement('b');
-      a.textContent=rain&&h.time[next]?label+' by '+time(h.time[next]):label;
+      a.textContent=rain&&h.time[next]?'Rain by '+time(h.time[next]).replace(':00',''):label;
       btn.disabled=!values.some(([,value])=>num(value));
       if(key==='temperature_2m') el('temp-trend').disabled=btn.disabled;
       b.textContent=fmt(v,unit);
@@ -160,7 +160,7 @@ async function loadWeather(){
     const peakTile=document.createElement('div');
     peakTile.className='metric';
     const peakLabel=document.createElement('span'), peakValue=document.createElement('b');
-    peakLabel.textContent='Daily peak UV · forecast';
+    peakLabel.textContent='Peak UV forecast';
     peakValue.textContent=fmt(peak,'');
     peakTile.append(peakLabel,peakValue);
     el('metrics').replaceChildren(...buttons,peakTile);
@@ -178,13 +178,13 @@ async function loadBasin(){
     const {report:r,alert,checked,snapshot}=await parkData('basin');
     el('alert').textContent=alert?'Blue-green algae · '+alert+' (checked '+stamp(checked)+')':'Blue-green algae status unavailable. Check the GMW notices.';
     if(!r)throw Error();
-    el('waterstamp').textContent=(snapshot?'Saved GMW report · ':'GMW report · ')+r.date;
+    el('waterstamp').textContent=(snapshot?'Saved GMW · ':'GMW · ')+r.date.replace(/([A-Za-z]{3})[a-z]+/,'$1');
     const storage=el('storage');storage.firstElementChild.textContent='Capacity';
     storage.lastElementChild.textContent=fmt(r.pct,'% full');
     series.set('storage',{label:'Basin storage',unit:'%',values:r.months,period:'Monthly storage levels published by Goulburn-Murray Water · report dated '+r.date});
     updateStorageButton();
     el('waterdetails').textContent=[num(r.level)?fmt(r.level,' m AHD'):null,num(r.volume)?fmt(r.volume,' ML'):null,
-      num(r.last)?'Last year '+fmt(r.last,'% full'):null,num(r.weekly)?'Weekly '+(r.weekly>0?'+':'')+fmt(r.weekly,' percentage points'):null].filter(Boolean).join(' · ');
+      num(r.last)?'Last year '+fmt(r.last,'% full'):null,num(r.weekly)?'Weekly '+(r.weekly>0?'+':'')+fmt(r.weekly,' pts'):null].filter(Boolean).join(' · ');
   }catch{el('waterstamp').textContent='Storage update unavailable. See the dated GMW report.';
     updateStorageButton();el('storage').lastElementChild.textContent='—';el('waterdetails').textContent='';
     el('alert').textContent='Check GMW for the latest algae notices.';}
@@ -208,9 +208,9 @@ async function loadGauge(){
     const age=Date.now()/1000-t;
     if(age< -300 || !num(t))throw Error();
     const current=age<7200;
-    const label='Tatura rainfall since 9 am';
+    const label='Tatura rain since 9 am';
     value.textContent=fmt(mm,' mm');
-    button.querySelector('span').textContent=current?label:label+' · last report';
+    button.querySelector('span').textContent=current?label:label+' (stale)';
     button.title='Gauge report '+stamp(t);
     series.set('gauge',{label,unit:' mm',period:'Bureau of Meteorology · measured at Tatura, near Rushworth. Cumulative gauge total since 9 am. Latest report '+stamp(t)+' local time.',values:readings.map(([time,amount])=>[stamp(time),amount])});
     button.disabled=!readings.some(([,amount])=>num(amount));button.onclick=()=>openTrend('gauge');
@@ -280,10 +280,3 @@ async function loadDailyStorage() {
 }
 
 refresh(); setInterval(refresh,5*60*1000);
-
-for(const button of document.querySelectorAll('[data-panel]')){
-  button.addEventListener('click',()=>{
-    document.body.classList.toggle('water-view',button.dataset.panel==='water');
-    for(const item of document.querySelectorAll('[data-panel]'))item.setAttribute('aria-pressed',String(item===button));
-  });
-}

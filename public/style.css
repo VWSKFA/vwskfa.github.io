@@ -219,29 +219,111 @@ header .trend-hint {
 .radar-open {display:inline-flex;align-items:center;gap:.45em;padding:.28em .65em;border:1px solid #a4c7df;border-radius:1rem;background:#e4f4ff;color:#104b71;font:650 .83rem/1.3 var(--face);text-decoration:none}
 .radar-open:hover,.radar-open:focus-visible {background:#c9e9ff;text-decoration:underline}
 
-header .history-open,.park-nav>*{color:#174c70;background:#edf7ff;border:1px solid #abcade;border-radius:.65rem;font:650 .87rem/1.15 var(--face);padding:.4em .7em;text-decoration:none;text-align:center}.history-open{margin-inline-start:.5rem}.park-nav{grid-area:nav;display:flex;gap:.35rem;align-items:center}.park-nav button{display:none}
-main{grid-template-areas:"head head" "map metrics" "map basin" "sky basin" "nav credit";grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-figure img.map{max-height:42dvh}.conditions-tile{align-self:start}
-@media(max-width:700px),(max-height:650px){
- header .trend-hint{display:none}header .history-open{margin-left:auto}.park-nav button{display:block;cursor:pointer}.park-nav button[aria-pressed=true]{background:#174c70;color:white}
- .park-nav>*{flex:auto}.basin{display:none;grid-area:panel}.weather-metrics{grid-area:panel}.water-view .basin{display:block}.water-view .weather-metrics{display:none}
- main{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"head head" "map sky" "nav nav" "panel panel" "credit credit";gap:.35rem;padding:.4rem .55rem}
- figure img.map{max-height:clamp(5rem,21dvh,12rem)}.conditions-tile{align-self:center}.park-nav{gap:.2rem}.park-nav>*{padding:.45em .25em}
+
+header .history-open,.park-nav a {
+  color:#174c70;background:#edf7ff;border:1px solid #abcade;border-radius:.65rem;
+  font:650 .87rem/1.15 var(--face);padding:.4em .7em;text-decoration:none;text-align:center;
 }
-@media(max-width:700px) and (max-height:610px){
- main{gap:.2rem;padding:.25rem .4rem}header{padding:.25rem .5rem}figure img.map{max-height:17dvh}
- .weather-metrics,.basin{padding:.32rem .5rem}#metrics .metric{min-height:1.65rem}.sky>span{display:none}.conditions-tile h2{font-size:1rem}
- .park-nav>*{font-size:.8rem}header .basin-mark{width:1.75rem;height:1.75rem}
+.history-open {margin-inline-start:auto}
+.park-nav {grid-area:nav;display:flex;gap:.35rem;align-items:center}
+main {
+  grid-template-areas:"head head" "map metrics" "map basin" "sky basin" "nav credit";
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
 }
-@media(min-width:651px) and (max-height:650px){
- main{grid-template-areas:"head head panel" "map sky panel" "nav nav panel" "credit credit credit";grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.6fr)}
- .park-nav>*{font-size:.8rem}.conditions-tile{display:block}figure img.map{max-height:34dvh}
+figure img.map {max-height:42dvh}
+.conditions-tile {align-self:start}
+@media(max-width:700px) {
+  main {grid-template-areas:"head head" "map sky" "map nav" "metrics metrics" "basin basin" "credit credit";
+    grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);padding:.35rem .55rem;gap:.25rem .45rem}
+  header .trend-hint {display:none}
+  figure img.map {max-height:20dvh}
+  .conditions-tile {align-self:end}
+  .park-nav {flex-wrap:wrap;align-self:start;gap:.2rem}
+  .park-nav a {padding:.3em .45em;font-size:.76rem}
+  #metrics {grid-template-columns:repeat(3,minmax(0,1fr));gap:.18rem}
+  #metrics .metric {min-height:0;padding:.15rem .3rem}
+  #metrics .trend-link {font-size:.67rem;margin-left:.2rem}
+  .weather-metrics,.basin {padding:.35rem .55rem}
+  .basin h2,.basin .meta {display:inline}
+  .basin .meta {margin-left:.3rem}
+  .basin #storage {margin:.2rem 0;min-height:1.5rem}
+}
+@media(max-width:700px) and (max-height:650px) {
+  main {gap:.17rem .35rem;padding:.2rem .4rem}
+  header {padding:.25rem .5rem}
+  .conditions-tile .sky>span {display:none}
+  .conditions-tile {padding:.28rem .4rem}
+  .weather-metrics,.basin {padding:.23rem .45rem}
+  .metric span {font-size:.75rem}
+  .metric b {font-size:.85rem}
+  #metrics .metric {padding:.1rem .25rem}
+  .rain-metric {min-height:1.35rem;margin-top:.14rem}
+  #change,#waterdetails,#alert {font-size:.8rem;line-height:1.15;margin:.18rem 0}
+  .weather-metrics small,.basin small {font-size:.72rem}
+  footer {font-size:.66rem;padding:0}
+}
+@media(min-width:701px) and (max-height:670px), (min-width:701px) and (max-width:1050px) and (max-height:800px) {
+  main {grid-template-areas:"head head head" "map metrics basin" "sky metrics basin" "nav credit credit";
+    grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,1.15fr);
+    padding:.3rem .6rem;gap:.3rem .5rem}
+  figure img.map {max-height:30dvh}
+  header {padding:.25rem .65rem}
+  .conditions-tile {display:block}
+  .weather-metrics,.basin {align-self:start;padding:.35rem .5rem}
+}
+@media(max-width:700px) and (max-height:650px){
+  main{grid-template-areas:"head head" "map sky" "nav sky" "metrics metrics" "basin basin" "credit credit";grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  .conditions-tile{align-self:center}
+  .park-nav{gap:.15rem;flex-wrap:nowrap;justify-content:center}
+  .park-nav a{font-size:.7rem;white-space:nowrap;padding:.24rem .25rem}
+  figure img.map{max-height:15dvh}
+  #metrics .metric b{white-space:normal}
+  .basin .radar-open{display:inline-block;line-height:1.18;padding:.13rem .4rem}
+  .basin h2,.basin .meta{display:inline;line-height:1.15}
+  #waterstamp{font-size:.72rem}
+  .weather-metrics #metrics{margin-top:0}
 }
 @media(max-width:355px) and (max-height:520px){
- main{gap:.14rem}.park-nav>*{font-size:.76rem;white-space:nowrap;padding:.28rem .2rem}
- .weather-metrics{padding:.22rem .35rem}.metric b{font-size:.8rem}#metrics .metric{padding:.07rem .22rem}
- header{min-height:0}.conditions-tile .meta{margin:.1rem 0}header .history-open{font-size:.8rem}
+  header h1,header .subtitle{display:inline}
+  header .subtitle{margin-inline-start:.3rem}
+  header .basin-mark{width:1.4rem;height:1.4rem}
+  main{padding:.12rem .3rem;gap:.12rem .25rem}
+  .conditions-tile .sky strong{font-size:1.18rem}
+  .conditions-tile h2{font-size:.87rem}
+  .weather-metrics,.basin{padding:.17rem .34rem}
+  #metrics .metric{line-height:1.05}.metric span{font-size:.7rem}
+  #change,#waterdetails,#alert{font-size:.73rem;line-height:1.12;margin:.12rem 0}
+  .weather-metrics small,.basin small{line-height:1.1}
 }
-@media(min-width:701px) and (min-height:651px) and (max-height:700px){
- main{gap:.3rem .75rem}header{padding:.35rem .75rem}#metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:701px) and (max-height:400px){
+  header h1{font-size:1.1rem}main{gap:.1rem .4rem;padding:.15rem .4rem}
+  .basin .radar-open{display:inline-block;padding:.12rem .4rem}
+  #waterdetails,#alert,#change{font-size:.8rem;line-height:1.16}
+}
+.basin a#alert{color:inherit;text-decoration:underline dotted #859eaf;text-underline-offset:.15em}
+@media(max-width:700px) and (max-height:650px){
+  #metrics button.weather-trend b{text-decoration:underline dotted #5883a0;text-underline-offset:.14em}
+  #metrics .weather-trend .trend-link{display:none}
+  .basin p:last-of-type{margin:.12rem 0;line-height:1.12}
+  .rain-metric span{line-height:1.1}
+  .basin .radar-open{font-size:.78rem}
+}
+@media(max-width:380px) and (max-height:570px){
+  main{grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr)}
+  .park-nav a{font-size:.7rem;padding:.2rem .16rem}
+  .conditions-tile .sky>div{display:block}
+  .conditions-tile h2{font-size:.87rem}
+  header .basin-mark{width:1.55rem;height:1.55rem}
+  #metrics .metric{line-height:1.08}
+  .basin .radar-open{font-size:.75rem;line-height:1.1}
+  .weather-metrics,.basin{padding:.2rem .4rem}
+  .basin #storage{min-height:1.36rem;margin:.08rem 0}
+}
+@media(max-width:355px) and (max-height:520px){
+  #metrics .metric span{font-size:.7rem;line-height:1.08}
+  #metrics .metric b{font-size:.82rem;line-height:1.08}
+  .rain-metric b{white-space:nowrap}
+  .conditions-tile .meta{margin:.1rem 0}
+  .basin .radar-open{font-size:.72rem}
+  footer .share-link{padding:.24rem .55rem}
 }
