@@ -1,3 +1,4 @@
+import {outlookUrl, usable} from './public/forecast-source.js';
 import {readFile, writeFile} from 'node:fs/promises';
 import {levels, alerts, parseLevels, parseAlert} from './lib/basin.mjs';
 import {gaugeFeed, gaugeHistory} from './lib/rain.mjs';
@@ -27,7 +28,7 @@ async function previous(name, fallback) {
     const saved = await optional(name + ' previous deployment', () => get(previousUrl, 'json'));
     if (saved) return saved;
   }
-  return JSON.parse(await readFile('snapshots/' + fallback, 'utf8'));
+  return JSON.parse(await readFile(fallback, 'utf8'));
 }
 const [weather, rain, report, alert, daily] = await Promise.all([
   optional('Open-Meteo', async () => {
@@ -44,12 +45,12 @@ const [weather, rain, report, alert, daily] = await Promise.all([
     return data;
   })
 ]);
-const savedBasin = report ? null : await previous('basin', 'snapshot.json');
+const savedBasin = report ? null : await previous('basin', 'snapshots/snapshot.json');
 const basin = {report: report ?? savedBasin?.report ?? savedBasin, snapshot: !report, alert,
   checked: Math.floor(Date.now()/1000)};
 const feeds = {
-  weather: weather ?? {...await previous('weather', 'weather-snapshot.json'), saved:true},
-  rain: rain ?? {...await previous('rain', 'rain-snapshot.json'), saved:true},
+  weather: weather ?? {...await previous('weather', 'snapshots/weather-snapshot.json'), saved:true},
+  rain: rain ?? {...await previous('rain', 'snapshots/rain-snapshot.json'), saved:true},
   basin
 };
 for (const [name, data] of Object.entries(feeds)) {
@@ -57,3 +58,15 @@ for (const [name, data] of Object.entries(feeds)) {
 }
 if (daily) await writeFile('public/storage-snapshot.json', JSON.stringify(daily));
 console.log('Fresh sources:', {weather:!!weather, rain:!!rain, report:!!report, alert:!!alert, daily:!!daily});
+
+const outlook = await optional('Waranga Basin seven-day forecast', async () => {
+  const data = await get(outlookUrl, 'json');
+  if (!usable(data.daily)) throw Error('Incomplete daily forecast');
+  return {daily:data.daily, retrieved:new Date().toISOString()};
+});
+if (outlook) {
+  await writeFile('public/data/outlook.json', JSON.stringify(outlook));
+} else if (process.env.PAGES_URL) {
+  const last = await previous('outlook', 'public/data/outlook.json');
+  if (usable(last.daily)) await writeFile('public/data/outlook.json', JSON.stringify(last));
+}
