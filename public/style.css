@@ -248,7 +248,7 @@ figure img.map {max-height:42dvh}
   .basin .meta {margin-left:.3rem}
   .basin #storage {margin:.2rem 0;min-height:1.5rem}
 }
-@media(max-width:700px) and (max-height:650px) {
+@media(max-width:700px) and (max-height:730px) {
   main {gap:.17rem .35rem;padding:.2rem .4rem}
   header {padding:.25rem .5rem}
   .conditions-tile .sky>span {display:none}
@@ -271,7 +271,7 @@ figure img.map {max-height:42dvh}
   .conditions-tile {display:block}
   .weather-metrics,.basin {align-self:start;padding:.35rem .5rem}
 }
-@media(max-width:700px) and (max-height:650px){
+@media(max-width:700px) and (max-height:730px){
   main{grid-template-areas:"head head" "map sky" "nav sky" "metrics metrics" "basin basin" "credit credit";grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
   .conditions-tile{align-self:center}
   .park-nav{gap:.15rem;flex-wrap:nowrap;justify-content:center}
@@ -301,7 +301,7 @@ figure img.map {max-height:42dvh}
   #waterdetails,#alert,#change{font-size:.8rem;line-height:1.16}
 }
 .basin a#alert{color:inherit;text-decoration:underline dotted #859eaf;text-underline-offset:.15em}
-@media(max-width:700px) and (max-height:650px){
+@media(max-width:700px) and (max-height:730px){
   #metrics button.weather-trend b{text-decoration:underline dotted #5883a0;text-underline-offset:.14em}
   #metrics .weather-trend .trend-link{display:none}
   .basin p:last-of-type{margin:.12rem 0;line-height:1.12}
@@ -358,7 +358,7 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
 .ski-status strong,.ski-status small{display:block;color:inherit}.ski-status strong{font-size:1rem}.ski-status small{font-size:.79rem;margin-top:.12rem}
 .ski-status[data-state=now]{background:#d5f2df;border-color:#399769;border-inline-start-color:#17744a;color:#12492d}
 .ski-status[data-state=next]{background:#fff0cf;border-color:#d5b574;border-inline-start-color:#af761c;color:#563d15}
-@media (max-height:650px){.ski-status{padding:.14rem .45rem;margin-top:.12rem;gap:.4rem}.ski-status strong{font-size:.82rem}.ski-status small{font-size:.68rem;margin:0}.ski-status img{width:2.1rem}}
+@media (max-height:730px){.ski-status{padding:.14rem .45rem;margin-top:.12rem;gap:.4rem}.ski-status strong{font-size:.82rem}.ski-status small{font-size:.68rem;margin:0}.ski-status img{width:2.1rem}}
 @media (min-width:701px){.ski-status>span{display:flex;gap:1rem;align-items:baseline}.ski-status small{margin:0}}
 .ski-status:not([data-state=now]):not([data-state=next]) img{display:none}
 @media(max-width:380px) and (max-height:570px){
