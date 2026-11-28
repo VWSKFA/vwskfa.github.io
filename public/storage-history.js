@@ -42,3 +42,30 @@ export function storageTrends(payload, saved = false) {
   }
   return result;
 }
+
+// The park stores GMW's report for its own calendar date, even when the report
+// arrives later. Keep a missing day empty so drawing and scrubbing show a gap.
+export function parkStorageTrends(history, report) {
+  const reports=new Map();
+  for(const [date,row] of Object.entries(history ?? {})){
+    const day=Date.parse(date+'T00:00:00Z');
+    if(Number.isFinite(day) && new Date(day).toISOString().slice(0,10)===date && row)
+      reports.set(day,row);
+  }
+  // Older published files have a dated report but no archive yet.
+  const last=Date.parse(report?.date+' 00:00:00 GMT');
+  if(!Number.isFinite(last))return [];
+  reports.set(last,report);
+  const first=Math.max(Math.min(...reports.keys()),last-89*dayMs);
+  return [
+    ['parkCapacity','Daily basin capacity','pct','%'],
+    ['parkLevel','Daily water level','level',' m AHD']
+  ].map(([key,label,field,unit])=>{
+    const values=[];
+    for(let day=first;day<=last;day+=dayMs){
+      const value=reports.get(day)?.[field];
+      values.push([dateLabel.format(day),Number.isFinite(value)?value:null]);
+    }
+    return [key,{label,unit,values,daily:true,period:'Park records of GMW daily storage reports.'}];
+  });
+}

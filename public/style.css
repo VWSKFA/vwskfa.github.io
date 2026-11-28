@@ -347,3 +347,6 @@ figure img.map {max-height:42dvh}
   .park-overview .weather-metrics,.park-overview .basin {padding:.55rem .65rem}
   .park-overview #metrics .metric {padding:.3rem .4rem}
 }
+
+/* Allow the one-pixel Safari toolbar gesture even when the overview fits. */
+body.safari-toolbar-swipe::after {content:"";display:block;height:1px}

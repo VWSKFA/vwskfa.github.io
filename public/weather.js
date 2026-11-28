@@ -1,5 +1,5 @@
 import {parkData} from './park-data.js';
-import {dailyUrl,storageTrends} from './storage-history.js';
+import {dailyUrl,storageTrends,parkStorageTrends} from './storage-history.js?v=parktrend1';
 const el = id => document.getElementById(id);
 const fields = [
   ['temperature_2m','Temperature','°C'], ['precipitation_probability','Rain chance','%'],
@@ -24,11 +24,15 @@ function openTrend(key) {
   if (!el('storage-controls').hidden) {
     for (const option of storageView.options) option.disabled = !series.get(option.value)?.values.some(([,v])=>num(v));
     storageView.value = key;
+    const bureau=key==='capacityDaily'||key==='levelDaily';
+    const source=el('storage-source');
+    source.textContent=bureau?'Water Data Online':'GMW report';
+    source.href=bureau?'https://www.bom.gov.au/waterdata/':el('waterstamp').href;
   }
   const ticks = el('storage-dates');
   ticks.replaceChildren();
   if (item.daily && item.values.length > 1) {
-    for (const index of [0, Math.floor((item.values.length-1)/2), item.values.length-1]) {
+    for (const index of new Set([0, Math.floor((item.values.length-1)/2), item.values.length-1])) {
       const label = document.createElement('span');
       label.textContent = item.values[index][0].replace(/ \d{4}$/, '');
       ticks.appendChild(label);
@@ -181,13 +185,17 @@ function dailyMove(value,unit) {
 }
 async function loadBasin(){
   try {
-    const {report:r,alert,checked,snapshot,dailyChange}=await parkData('basin');
+    const {report:r,alert,checked,snapshot,dailyChange,dailyReports}=await parkData('basin');
     el('alert').textContent=alert?'Blue-green algae · '+alert+' (checked '+stamp(checked)+')':'Blue-green algae status unavailable. Check the GMW notices.';
     if(!r)throw Error();
     el('waterstamp').textContent=(snapshot?'Saved GMW · ':'GMW · ')+r.date.replace(/([A-Za-z]{3})[a-z]+/,'$1');
     const hasChange=dailyChange?.reportDate===r.date && num(dailyChange.levelCm) && num(dailyChange.capacityPoints);
-    const change=hasChange?'Daily '+dailyMove(dailyChange.levelCm,' cm'):'Daily change unavailable';
+    const previousDay=hasChange?new Date(dailyChange.previousDate+'T00:00:00Z'):null;
+    const change=previousDay && Number.isFinite(previousDay.getTime())
+      ? dailyMove(dailyChange.levelCm,' cm')+' since '+previousDay.toLocaleDateString('en-AU',{timeZone:'UTC',day:'numeric',month:'short'})
+      : 'Daily change unavailable';
     latestGmwChange=r.date+', '+fmt(r.pct,'% full')+', '+change+(hasChange?' (capacity '+dailyMove(dailyChange.capacityPoints,' pts')+')':'');
+    for(const [key,trend] of parkStorageTrends(dailyReports,r)) series.set(key,trend);
     const storage=el('storage');storage.firstElementChild.textContent='Capacity';
     storage.lastElementChild.textContent=fmt(r.pct,'% full');
     series.set('storage',{label:'Basin storage',unit:'%',values:r.months,period:'Monthly storage levels published by Goulburn-Murray Water · report dated '+r.date});
@@ -196,7 +204,8 @@ async function loadBasin(){
       num(r.last)?'Last year '+fmt(r.last,'% full'):null,num(r.weekly)?'Weekly '+(r.weekly>0?'+':'')+fmt(r.weekly,' pts'):null].filter(Boolean).join(' · ');
   }catch{latestGmwChange='';el('waterstamp').textContent='Storage update unavailable. See the dated GMW report.';
     updateStorageButton();el('storage').lastElementChild.textContent='—';el('waterdetails').textContent='';
-    el('alert').textContent='Check GMW for the latest algae notices.';}
+    el('alert').textContent='Check GMW for the latest algae notices.';
+  }finally{basinReady=true;updateStorageButton();}
 }
 async function refresh(){
   await Promise.all([loadWeather(),loadBasin(),loadGauge(),loadDailyStorage()]);
@@ -242,14 +251,15 @@ shareLink.addEventListener('click',async event=>{
   }
 });
 
-const storageViews = ['capacityDaily','levelDaily','storage'];
+const storageViews = ['parkCapacity','parkLevel','capacityDaily','levelDaily','storage'];
 let dailyStorageReady = false;
+let basinReady = false;
 let tapDemoFinished = false;
 const chosenStorage = () => storageViews.find(key=>series.get(key)?.values.some(([,v])=>num(v)));
 
 function updateStorageButton() {
   const button = el('storage');
-  button.disabled = !dailyStorageReady || !chosenStorage();
+  button.disabled = !basinReady || (!series.has('parkCapacity') && !dailyStorageReady) || !chosenStorage();
 }
 
 function showTrendHints() {
@@ -289,3 +299,20 @@ async function loadDailyStorage() {
 }
 
 refresh(); setInterval(refresh,5*60*1000);
+
+// iOS Safari decides whether a real page scroll also minimizes its toolbar.
+if (navigator.standalone === false && /Version\/.*Safari\//.test(navigator.userAgent) &&
+    !matchMedia('(display-mode: standalone)').matches && !location.hash) {
+  function tryCompactToolbar() {
+    if (window.scrollY > 1 || document.querySelector('dialog[open]')) return;
+    document.body.classList.add('safari-toolbar-swipe');
+    window.scrollTo(0, 0);
+    window.scrollTo(0, 1);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded',tryCompactToolbar,{once:true});
+  } else {
+    tryCompactToolbar();
+  }
+  window.addEventListener('orientationchange',()=>requestAnimationFrame(tryCompactToolbar));
+}

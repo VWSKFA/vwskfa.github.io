@@ -16,3 +16,14 @@ test('GMW daily change follows consecutive report dates, including revisions and
   assert.equal(put('2 December 2026',null,0),null);
   assert.equal(put('31 November 2026',1,1),null);
 });
+
+import {parkStorageTrends} from '../public/storage-history.js';
+
+test('park chart uses dated GMW values, shows missing days and accepts a revised report',()=>{
+  const history={'2026-11-26':{level:120.93,pct:94.24},'2026-11-28':{level:121,pct:94.8}};
+  const report={date:'28 November 2026',level:121.01,pct:94.81};
+  const trends=new Map(parkStorageTrends(history,report));
+  assert.deepEqual(trends.get('parkCapacity').values,[['26 Nov 2026',94.24],['27 Nov 2026',null],['28 Nov 2026',94.81]]);
+  assert.deepEqual(trends.get('parkLevel').values.map(row=>row[1]),[120.93,null,121.01]);
+  assert.deepEqual(new Map(parkStorageTrends(undefined,report)).get('parkLevel').values,[['28 Nov 2026',121.01]]);
+});
