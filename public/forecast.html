@@ -12,6 +12,16 @@ li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:cen
 .wind-line{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.2rem 1rem;color:#174764}.wind-line b{font-weight:650}
 .ski-mark{width:2.8rem;height:1.4rem;vertical-align:middle}.wind-hours{background:#fbfdff;border:1px solid #c0d9ec;border-radius:1rem;padding:.75rem 1rem}.wind-hours h2{font-size:1.1rem;margin:0}.wind-hours p{margin:.35rem 0}.wind-hours summary{cursor:pointer;color:#155781;font-weight:650}.wind-hours table{width:100%;margin-top:.6rem;border-collapse:collapse;font-variant-numeric:tabular-nums}.wind-hours th,.wind-hours td{text-align:left;padding:.35rem .15rem;border-bottom:1px solid #d5e6f1}.wind-hours td img{width:2rem}.wind-hours th{font-size:.84rem}
 .ski-bounds{display:block;font-size:.75rem}
+.wind-trend{margin:.8rem 0 .6rem;padding:.55rem .65rem;border:1px solid #c7ddeb;border-radius:.7rem;background:#f0f8fd}
+.wind-trend figcaption{font-weight:700}.wind-key{display:flex;gap:.35rem .8rem;flex-wrap:wrap;color:#304e65;font-size:.8rem}
+.wind-key span::before{content:'';display:inline-block;width:1.2rem;margin-right:.25rem;vertical-align:middle;border-top:3px solid #146991}
+.wind-key .gust::before{border-color:#965012}.wind-key .threshold::before{border-top:2px dashed #526a73}
+#wind-chart{display:block;width:100%;height:auto;max-width:38rem;touch-action:pan-y;cursor:crosshair}
+#wind-chart text{font:10px system-ui,sans-serif;fill:#365469}
+#wind-chart .grid{stroke:#cadde8}#wind-chart .threshold{stroke:#526a73;stroke-dasharray:4 3}
+#wind-chart path{fill:none;stroke-width:2;stroke-linejoin:round}#wind-chart path.speed{stroke:#146991}#wind-chart circle.speed{fill:#146991}
+#wind-chart path.gust{stroke:#965012}#wind-chart circle.gust{fill:#965012}#wind-chart .cursor{stroke:#274761;stroke-dasharray:2 2}
+#wind-chart:focus-visible{outline:2px solid #146991}.wind-trend .chart-help{display:block;color:#405c75;font-size:.75rem}.wind-trend output{font-size:.85rem;font-variant-numeric:tabular-nums}
 </style>
 <main>
 <nav><a href="./index.html">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
@@ -20,6 +30,12 @@ li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:cen
 <section id="skiing" class="wind-hours" aria-labelledby="hourly-title">
 <h2 id="hourly-title">Basin wind · next 24 hours</h2>
 <p id="ski-window" role="status">Loading hourly wind…</p>
+<figure id="wind-trend" class="wind-trend" hidden>
+<figcaption>Forecast trend · km/h</figcaption>
+<div class="wind-key"><span>Wind</span><span class="gust">Gusts</span><span class="threshold">10 km/h</span></div>
+<svg id="wind-chart" viewBox="0 0 360 120" role="slider" tabindex="0" aria-label="Hourly wind forecast" aria-valuemin="1" aria-valuemax="24" aria-valuenow="1"></svg>
+<small class="chart-help">Tap or drag to explore</small><output id="wind-reading" aria-live="off"></output>
+</figure>
 <details id="wind-detail" hidden><summary>Hourly wind and gusts</summary>
 <table><thead><tr><th>Time</th><th>From</th><th>Wind<br>km/h</th><th>Gusts<br>km/h</th></tr></thead><tbody id="hourly-wind"></tbody></table>
 <small id="wind-stamp"></small></details></section>
@@ -27,5 +43,5 @@ li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:cen
 <p><a href="https://wind.willyweather.com.au/vic/goulburn/waranga.html">Waranga wind forecast on WillyWeather</a></p>
 <small>Daily model forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Rain chance is the highest hourly probability for each day. Wind direction is the prevailing direction the wind comes from. Wind and gust speeds are daily maxima at 10 m.</small>
 </main>
-<script type="module" src="./forecast.js?v=skicard1"></script>
+<script type="module" src="./forecast.js?v=windtrend1"></script>
 </html>

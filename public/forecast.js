@@ -1,3 +1,4 @@
+import {drawWindTrend} from './wind-trend.js?v=windtrend1';
 import {parkData} from './park-data.js';
 import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, skiPeriod, skiOutlook} from './forecast-source.js?v=skicard1';
 
@@ -92,6 +93,7 @@ function displayHourly(data) {
   const hours=windHours(data.hourly,now);
   if (!hours.some(h=>Number.isFinite(h.speed))) {
     if (data===hourlyForecast) {
+      document.getElementById('wind-trend').hidden=true;
       document.getElementById('hourly-wind').replaceChildren();
       document.getElementById('wind-detail').hidden=true;
       document.getElementById('ski-window').textContent='Hourly wind forecast unavailable.';
@@ -100,6 +102,8 @@ function displayHourly(data) {
   }
   const summary=document.getElementById('ski-window');
   hourlyForecast=data;
+  drawWindTrend(hours,now);
+  document.getElementById('wind-trend').hidden=false;
   const {windows,window:next}=skiOutlook(hours,sunlight,now);
   if (next) {
     summary.replaceChildren(skiMark(),document.createTextNode(' Daylight wind below 10 km/h · '+
