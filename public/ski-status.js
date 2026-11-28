@@ -9,17 +9,23 @@ const dayTime=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hou
 let hourly=null, daily=null;
 
 // Home Assistant samples the public icon's aggregate GitHub download count.
-function loadPublicIcon() {
-  if (document.visibilityState !== 'visible') return;
-  document.removeEventListener('visibilitychange', loadPublicIcon);
-  const icon = card.querySelector('img');
-  icon.referrerPolicy = 'no-referrer';
-  icon.addEventListener('error', () => { icon.src = './ski-boat.svg'; }, {once:true});
-  icon.src = 'https://github.com/VWSKFA/vwskfa.github.io/releases/download/weather-page-assets-v1/ski-boat.png?open=' + Date.now();
-}
 if (location.hostname === 'vwskfa.github.io') {
-  document.addEventListener('visibilitychange', loadPublicIcon);
-  loadPublicIcon();
+  const icon = card.querySelector('img');
+  const artwork = 'https://github.com/VWSKFA/vwskfa.github.io/releases/download/weather-page-assets-v1/ski-boat.png';
+  let open = false;
+  icon.referrerPolicy = 'no-referrer';
+  icon.addEventListener('error', () => {
+    if (icon.src.startsWith(artwork + '?')) icon.src = './ski-boat.svg';
+  });
+  function syncVisibility() {
+    const visible = document.visibilityState === 'visible';
+    if (visible && !open) icon.src = artwork + '?open=' + Date.now();
+    open = visible;
+  }
+  document.addEventListener('visibilitychange', syncVisibility);
+  window.addEventListener('pagehide', () => { open = false; });
+  window.addEventListener('pageshow', syncVisibility);
+  syncVisibility();
 }
 
 function update() {
