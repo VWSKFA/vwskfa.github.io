@@ -69,3 +69,17 @@ export function parkStorageTrends(history, report) {
     return [key,{label,unit,values,daily:true,period:'Park records of GMW daily storage reports.'}];
   });
 }
+
+// These are the head gauge's own daily values, reported separately from
+// the storage operator's headline report and the Bureau's daily means.
+export function headGaugeTrends(week) {
+  if (!Array.isArray(week) || week.length!==7) return [];
+  return [
+    ['gaugeCapacity','Basin capacity · last 7 days',2,'%'],
+    ['gaugeLevel','Water level · last 7 days',1,' m AHD']
+  ].map(([key,label,column,unit])=>[key,{
+    label,unit,daily:true,week:true,
+    period:'GMW · Waranga Basin Head Gauge, station 405260.',
+    values:week.map(row=>[dateLabel.format(Date.parse(row[0])),row[column]])
+  }]);
+}

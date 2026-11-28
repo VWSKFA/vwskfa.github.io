@@ -1,5 +1,5 @@
 import {parkData} from './park-data.js';
-import {dailyUrl,storageTrends,parkStorageTrends} from './storage-history.js?v=parktrend1';
+import {dailyUrl,storageTrends,parkStorageTrends,headGaugeTrends} from './storage-history.js?v=parkweek1';
 const el = id => document.getElementById(id);
 const fields = [
   ['temperature_2m','Temperature','°C'], ['precipitation_probability','Rain chance','%'],
@@ -26,29 +26,40 @@ function openTrend(key) {
     storageView.value = key;
     const bureau=key==='capacityDaily'||key==='levelDaily';
     const source=el('storage-source');
-    source.textContent=bureau?'Water Data Online':'GMW report';
-    source.href=bureau?'https://www.bom.gov.au/waterdata/':el('waterstamp').href;
+    source.textContent=item.week?'GMW daily gauge table':bureau?'Water Data Online':'GMW report';
+    source.href=item.week?'https://waterstatus.g-mwater.com.au/waterstatus/SSR/goulburn/storage/G405260A/location_daily_G405260A.shtml':bureau?'https://www.bom.gov.au/waterdata/':el('waterstamp').href;
   }
   const ticks = el('storage-dates');
   ticks.replaceChildren();
   if (item.daily && item.values.length > 1) {
-    for (const index of new Set([0, Math.floor((item.values.length-1)/2), item.values.length-1])) {
+    const indices = item.week ? item.values.keys() : new Set([0, Math.floor((item.values.length-1)/2), item.values.length-1]);
+    for (const index of indices) {
       const label = document.createElement('span');
       label.textContent = item.values[index][0].replace(/ \d{4}$/, '');
+      if (item.week && index>0 && index<6 && item.values[index-1][0].split(' ')[1]===item.values[index][0].split(' ')[1]) label.textContent=label.textContent.split(' ')[0];
       ticks.appendChild(label);
     }
   }
   el('title').textContent=item.label;
-  const reportLine=item.daily && latestGmwChange ? ' Latest GMW report: '+latestGmwChange+'.' : '';
+  const reportLine=item.daily && !item.week && latestGmwChange ? ' Latest GMW report: '+latestGmwChange+'.' : '';
   el('period').textContent=item.period+reportLine;
   const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,640,220);
   const points=item.values.filter(p=>num(p[1]));
   const tbody=document.querySelector('tbody');
   tbody.replaceChildren();
-  for (const [label,v] of item.values) {
+  el('daily-change-heading').hidden=!item.week;
+  const changes=item.week ? item.values.map(([,value],i)=>{
+    const previous=item.values[i-1]?.[1];
+    if(!num(previous)||!num(value))return '';
+    const level=key==='gaugeLevel';
+    const delta=level ? Math.round((value-previous)*100) : Math.round((value-previous)*10)/10;
+    return dailyMove(delta,level?' cm':' pts');
+  }) : [];
+  for (const [i,[label,v]] of item.values.entries()) {
     const tr=tbody.insertRow();
     tr.insertCell().textContent=label; tr.insertCell().textContent=fmt(v,item.unit);
+    if(item.week)tr.insertCell().textContent=changes[i]||'—';
   }
   const cursor=el('cursor'), dot=el('dot');
   cursor.hidden=true;dot.hidden=true;
@@ -79,7 +90,7 @@ function openTrend(key) {
       cursor.style.left=x;cursor.hidden=false;
       dot.hidden=!num(value);
       if(num(value)){dot.style.left=x;dot.style.top=scale(value)/220*100+'%';}
-      const detail=label+' · '+fmt(value,item.unit);
+      const detail=label+' · '+fmt(value,item.unit)+(changes[index]?' · '+changes[index]:'');
       el('reading').textContent=detail;
       canvas.setAttribute('aria-valuenow',String(index+1));
       canvas.setAttribute('aria-valuetext',detail);
@@ -185,8 +196,9 @@ function dailyMove(value,unit) {
 }
 async function loadBasin(){
   try {
-    const {report:r,alert,checked,snapshot,dailyChange,dailyReports}=await parkData('basin');
+    const {report:r,alert,checked,snapshot,dailyChange,dailyReports,headGaugeWeek}=await parkData('basin');
     el('alert').textContent=alert?'Blue-green algae · '+alert+' (checked '+stamp(checked)+')':'Blue-green algae status unavailable. Check the GMW notices.';
+    for(const [key,trend] of headGaugeTrends(headGaugeWeek)) series.set(key,trend);
     if(!r)throw Error();
     el('waterstamp').textContent=(snapshot?'Saved GMW · ':'GMW · ')+r.date.replace(/([A-Za-z]{3})[a-z]+/,'$1');
     const hasChange=dailyChange?.reportDate===r.date && num(dailyChange.levelCm) && num(dailyChange.capacityPoints);
@@ -251,7 +263,7 @@ shareLink.addEventListener('click',async event=>{
   }
 });
 
-const storageViews = ['parkCapacity','parkLevel','capacityDaily','levelDaily','storage'];
+const storageViews = ['gaugeCapacity','gaugeLevel','parkCapacity','parkLevel','capacityDaily','levelDaily','storage'];
 let dailyStorageReady = false;
 let basinReady = false;
 let tapDemoFinished = false;
