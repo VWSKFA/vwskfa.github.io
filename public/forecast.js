@@ -1,5 +1,5 @@
 import {parkData} from './park-data.js';
-import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, skiWind} from './forecast-source.js?v=basinwind1';
+import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, skiPeriod} from './forecast-source.js?v=skiday1';
 
 const conditions = new Map([
   [0,'Clear'],[1,'Mostly clear'],[2,'Partly cloudy'],[3,'Overcast'],
@@ -22,13 +22,17 @@ async function json(url) {
 function skiMark() {
   const image=document.createElement('img');
   image.src='./ski-boat.svg';image.className='ski-mark';
-  image.alt='Skiing: forecast wind below 10 km/h';
+  image.alt='Daylight skiing wind below 10 km/h';
   return image;
 }
 
+let dailyForecast, hourlyForecast;
+let sunlight=[];
 function display(data) {
   const today = localDate.format(new Date());
   if (!usable(data.daily)) return 0;
+  dailyForecast=data;
+  sunlight=daylightPeriods(data.daily);
   const list = document.getElementById('days');
   const rows = [];
   const d = data.daily;
@@ -48,7 +52,9 @@ function display(data) {
     const direction = windDirection(d.wind_direction_10m_dominant?.[i]);
     const summary = document.createElement('b');
     summary.textContent = speed===0 ? 'Wind calm' : direction==='—' ? 'Wind' : 'Wind from '+direction;
-    if (skiWind(speed)) wind.append(skiMark());
+    if (skiPeriod(speed,Date.now()/1000,Infinity,sunlight[i])) {
+      wind.append(skiMark(),document.createTextNode('Daylight'));
+    }
     wind.append(summary);
     for (const text of ['Max '+fmt(speed,' km/h'), 'Gusts '+fmt(gust,' km/h')]) {
       const span = document.createElement('span');
@@ -58,10 +64,11 @@ function display(data) {
     row.append(wind);
     rows.push(row);
   });
+  list.replaceChildren(...rows);list.hidden=!rows.length;
   if (rows.length) {
-    list.replaceChildren(...rows);list.hidden=false;
     document.getElementById('stamp').textContent='Forecast retrieved '+time.format(new Date(data.retrieved))+' · Melbourne time';
   }
+  if (hourlyForecast) displayHourly(hourlyForecast);
   return rows.length;
 }
 async function load() {
@@ -77,35 +84,59 @@ async function load() {
   } catch {}
   if (!count) document.getElementById('stamp').textContent='Forecast temporarily unavailable.';
 }
-load();
-
 const hourLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',timeZoneName:'short'});
+const windowLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',minute:'2-digit'});
+const clockLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,hour:'numeric',minute:'2-digit'});
 function displayHourly(data) {
-  const hours=windHours(data.hourly,Date.now()/1000);
-  if (!hours.some(h=>Number.isFinite(h.speed))) return false;
+  const now=Math.floor(Date.now()/1000);
+  const hours=windHours(data.hourly,now);
+  if (!hours.some(h=>Number.isFinite(h.speed))) {
+    if (data===hourlyForecast) {
+      document.getElementById('hourly-wind').replaceChildren();
+      document.getElementById('wind-detail').hidden=true;
+      document.getElementById('ski-window').textContent='Hourly wind forecast unavailable.';
+    }
+    return false;
+  }
   const summary=document.getElementById('ski-window');
-  const first=hours.findIndex(h=>skiWind(h.speed));
+  hourlyForecast=data;
+  const windows=hours.map(h=>{
+    const end=h.time+3600;
+    const sun=sunlight.find(period=>period && period[0]<end && period[1]>h.time);
+    return skiPeriod(h.speed,Math.max(h.time,now),end,sun);
+  });
+  const first=windows.findIndex(Boolean);
   if (first>=0) {
     let last=first;
-    while(last+1<hours.length && hours[last+1].time===hours[last].time+3600 && skiWind(hours[last+1].speed)) last++;
-    summary.replaceChildren(skiMark(),document.createTextNode(' Wind below 10 km/h · '+
-      hourLabel.format(hours[first].time*1000)+' to '+hourLabel.format((hours[last].time+3600)*1000)));
+    while(windows[last+1] && windows[last+1][0]===windows[last][1]) last++;
+    summary.replaceChildren(skiMark(),document.createTextNode(' Daylight wind below 10 km/h · '+
+      windowLabel.format(windows[first][0]*1000)+' to '+clockLabel.format(windows[last][1]*1000)));
   } else {
-    summary.textContent=hours.length===24 && hours.every(h=>Number.isFinite(h.speed))
-      ? 'No hours forecast below 10 km/h.' : 'No wind below 10 km/h in the available hours.';
+    summary.textContent=sunlight.some(Boolean)
+      ? 'No daylight skiing window in the available wind forecast.'
+      : 'Skiing forecast needs local sunrise and sunset times.';
   }
-  const rows=hours.map(h=>{
+  const rows=hours.map((h,i)=>{
     const row=document.createElement('tr');
     row.insertCell().textContent=hourLabel.format(h.time*1000);
     row.insertCell().textContent=h.speed===0?'—':windDirection(h.direction);
     const speed=row.insertCell();speed.textContent=fmt(h.speed,'');
-    if (skiWind(h.speed)) speed.append(skiMark());
+    const period=windows[i];
+    if (period) {
+      speed.append(skiMark());
+      if (period[0]>Math.max(h.time,now) || period[1]<h.time+3600) {
+        const bounds=document.createElement('small');
+        bounds.className='ski-bounds';
+        bounds.textContent=clockLabel.format(period[0]*1000)+'–'+clockLabel.format(period[1]*1000);
+        speed.append(bounds);
+      }
+    }
     row.insertCell().textContent=fmt(h.gust,'');
     return row;
   });
   document.getElementById('hourly-wind').replaceChildren(...rows);
   document.getElementById('wind-detail').hidden=false;
-  document.getElementById('wind-stamp').textContent='Open-Meteo forecast retrieved '+time.format(new Date(data.retrieved))+'. Boat and skier mark hours with wind below 10 km/h. Gusts can be higher.';
+  document.getElementById('wind-stamp').textContent='Open-Meteo forecast retrieved '+time.format(new Date(data.retrieved))+'. The skier marks wind below 10 km/h between local sunrise and sunset. Gusts can be higher.';
   return true;
 }
 async function loadHourly() {
@@ -121,4 +152,23 @@ async function loadHourly() {
   } catch {}
   if (!shown) document.getElementById('ski-window').textContent='Hourly wind forecast unavailable.';
 }
+load();
 loadHourly();
+
+// An open forecast must drop an expired window even without a reload.
+let lastRefreshHour=Math.floor(Date.now()/3600000);
+function updateDaylight() {
+  if (dailyForecast) display(dailyForecast);
+  else if (hourlyForecast) displayHourly(hourlyForecast);
+  const hour=Math.floor(Date.now()/3600000);
+  if (hour!==lastRefreshHour) {
+    lastRefreshHour=hour;
+    load();loadHourly();
+  }
+}
+function onMinute() {
+  if (!document.hidden) updateDaylight();
+  setTimeout(onMinute,60000-Date.now()%60000);
+}
+setTimeout(onMinute,60000-Date.now()%60000);
+document.addEventListener('visibilitychange',()=>{if (!document.hidden) updateDaylight();});

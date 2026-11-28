@@ -47,3 +47,31 @@ export function windHours(hourly, now) {
       direction:hourly.wind_direction_10m?.[i] ?? null}];
   });
 }
+
+const melbourneClock = new Intl.DateTimeFormat('sv-SE',{
+  timeZone:zone, year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+});
+
+function solarTime(value,day) {
+  if (typeof value!=='string' || !value.startsWith(day+'T')) return NaN;
+  const wall = Date.parse(value+'Z');
+  if (!Number.isFinite(wall)) return NaN;
+  // Use the difference between UTC and Melbourne clocks at this date.
+  const local = Date.parse(melbourneClock.format(wall).replace(' ','T')+'Z');
+  const instant = wall-(local-wall);
+  return melbourneClock.format(instant).replace(' ','T').slice(0,16)===value ? instant/1000 : NaN;
+}
+
+export function daylightPeriods(daily) {
+  return (daily?.time ?? []).map((day,i)=>{
+    const rise=solarTime(daily.sunrise?.[i],day), set=solarTime(daily.sunset?.[i],day);
+    return rise<set ? [rise,set] : null;
+  });
+}
+
+export function skiPeriod(speed,start,end,sun) {
+  if (!skiWind(speed) || !sun) return null;
+  const from=Math.max(start,sun[0]), to=Math.min(end,sun[1]);
+  return from<to ? [from,to] : null;
+}
