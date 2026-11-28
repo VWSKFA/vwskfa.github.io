@@ -22,3 +22,13 @@ test('uses Melbourne daylight and standard time regardless of the viewing timezo
     assert.deepEqual(daylightPeriods({time:[date],sunrise:[rise],sunset:[set]}),[[epoch(rise+offset),epoch(set+offset)]]);
   }
 });
+
+test('overview distinguishes the next window from a window in progress and ends it at sunset',async()=>{
+  const {skiOutlook}=await import('../public/forecast-source.js');
+  const hours=[{time:0,speed:15,gust:22},{time:3600,speed:9,gust:17},{time:7200,speed:8,gust:19}];
+  const sunlight=[[0,7500]];
+  assert.deepEqual(skiOutlook(hours,sunlight,100).window,{start:3600,end:7500,active:false,speed:9,gust:17});
+  assert.deepEqual(skiOutlook(hours,sunlight,7400).window,{start:7400,end:7500,active:true,speed:8,gust:19});
+  assert.equal(skiOutlook(hours,sunlight,7500).window,null);
+  assert.equal(skiOutlook(hours,[],100).window,null);
+});

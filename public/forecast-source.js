@@ -75,3 +75,17 @@ export function skiPeriod(speed,start,end,sun) {
   const from=Math.max(start,sun[0]), to=Math.min(end,sun[1]);
   return from<to ? [from,to] : null;
 }
+
+export function skiOutlook(hours,sunlight,now) {
+  const windows=hours.map(h=>{
+    const end=h.time+3600;
+    const sun=sunlight.find(period=>period && period[0]<end && period[1]>h.time);
+    return skiPeriod(h.speed,Math.max(h.time,now),end,sun);
+  });
+  const first=windows.findIndex(Boolean);
+  if (first<0) return {windows,window:null};
+  let last=first;
+  while(windows[last+1] && windows[last+1][0]===windows[last][1]) last++;
+  const start=windows[first][0], end=windows[last][1];
+  return {windows,window:{start,end,active:start===now,speed:hours[first].speed,gust:hours[first].gust}};
+}

@@ -350,3 +350,23 @@ figure img.map {max-height:42dvh}
 
 /* Allow the one-pixel Safari toolbar gesture even when the overview fits. */
 body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
+
+.park-head{grid-area:head;min-width:0}
+.ski-status{display:flex;align-items:center;gap:.6rem;margin-top:.3rem;padding:.4rem .75rem;background:#eff7fc;border:1px solid #a6c6da;border-inline-start:4px solid #6b8797;border-radius:.7rem;color:#193e59;text-decoration:none;line-height:1.15}
+.ski-status::after{content:'›';margin-inline-start:auto;font-size:1.25rem}
+.ski-status img{flex:none;width:2.6rem;height:1.5rem}
+.ski-status strong,.ski-status small{display:block;color:inherit}.ski-status strong{font-size:1rem}.ski-status small{font-size:.79rem;margin-top:.12rem}
+.ski-status[data-state=now]{background:#d5f2df;border-color:#399769;border-inline-start-color:#17744a;color:#12492d}
+.ski-status[data-state=next]{background:#fff0cf;border-color:#d5b574;border-inline-start-color:#af761c;color:#563d15}
+@media (max-height:650px){.ski-status{padding:.14rem .45rem;margin-top:.12rem;gap:.4rem}.ski-status strong{font-size:.82rem}.ski-status small{font-size:.68rem;margin:0}.ski-status img{width:2.1rem}}
+@media (min-width:701px){.ski-status>span{display:flex;gap:1rem;align-items:baseline}.ski-status small{margin:0}}
+.ski-status:not([data-state=now]):not([data-state=next]) img{display:none}
+@media(max-width:380px) and (max-height:570px){
+  .park-head{display:grid}.park-head>header,.park-head>.ski-status{grid-area:1/1}
+  .park-head>header{min-height:3rem;padding:.15rem .35rem}
+  .park-head .basin-mark{display:none}.park-head header h1{font-size:1rem}.park-head header .subtitle{display:block;margin:0;font-size:.65rem}
+  .park-head .history-open{padding:.3rem .24rem;font-size:.72rem}
+  .park-head>.ski-status{position:relative;align-self:center;margin:.05rem 3.3rem .05rem 5rem;padding:.1rem .25rem;gap:.17rem}
+  .ski-status img{width:1.5rem}.ski-status::after{display:none}.ski-status strong{font-size:.72rem}.ski-status small{font-size:.63rem}
+}
+@media(max-width:355px) and (max-height:520px){.park-overview figure img.map{max-height:12.5svh}}

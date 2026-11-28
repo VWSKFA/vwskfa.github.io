@@ -1,5 +1,5 @@
 import {parkData} from './park-data.js';
-import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, skiPeriod} from './forecast-source.js?v=skiday1';
+import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, skiPeriod, skiOutlook} from './forecast-source.js?v=skicard1';
 
 const conditions = new Map([
   [0,'Clear'],[1,'Mostly clear'],[2,'Partly cloudy'],[3,'Overcast'],
@@ -100,17 +100,10 @@ function displayHourly(data) {
   }
   const summary=document.getElementById('ski-window');
   hourlyForecast=data;
-  const windows=hours.map(h=>{
-    const end=h.time+3600;
-    const sun=sunlight.find(period=>period && period[0]<end && period[1]>h.time);
-    return skiPeriod(h.speed,Math.max(h.time,now),end,sun);
-  });
-  const first=windows.findIndex(Boolean);
-  if (first>=0) {
-    let last=first;
-    while(windows[last+1] && windows[last+1][0]===windows[last][1]) last++;
+  const {windows,window:next}=skiOutlook(hours,sunlight,now);
+  if (next) {
     summary.replaceChildren(skiMark(),document.createTextNode(' Daylight wind below 10 km/h · '+
-      windowLabel.format(windows[first][0]*1000)+' to '+clockLabel.format(windows[last][1]*1000)));
+      windowLabel.format(next.start*1000)+' to '+clockLabel.format(next.end*1000)));
   } else {
     summary.textContent=sunlight.some(Boolean)
       ? 'No daylight skiing window in the available wind forecast.'
