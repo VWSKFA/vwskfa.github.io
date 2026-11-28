@@ -8,26 +8,6 @@ const clock=new Intl.DateTimeFormat('en-AU',{timeZone:zone,hour:'numeric',minute
 const dayTime=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',minute:'2-digit'});
 let hourly=null, daily=null;
 
-// Home Assistant samples the public icon's aggregate GitHub download count.
-if (location.hostname === 'vwskfa.github.io') {
-  const icon = card.querySelector('img');
-  const artwork = 'https://github.com/VWSKFA/vwskfa.github.io/releases/download/weather-page-assets-v1/ski-boat.png';
-  let open = false;
-  icon.referrerPolicy = 'no-referrer';
-  icon.addEventListener('error', () => {
-    if (icon.src.startsWith(artwork + '?')) icon.src = './ski-boat.svg';
-  });
-  function syncVisibility() {
-    const visible = document.visibilityState === 'visible';
-    if (visible && !open) icon.src = artwork + '?open=' + Date.now();
-    open = visible;
-  }
-  document.addEventListener('visibilitychange', syncVisibility);
-  window.addEventListener('pagehide', () => { open = false; });
-  window.addEventListener('pageshow', syncVisibility);
-  syncVisibility();
-}
-
 function update() {
   const now=Math.floor(Date.now()/1000);
   const hours=windHours(hourly?.hourly,now);

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const root = path.resolve(__dirname, '../../public');
-const iconPath = '/VWSKFA/vwskfa.github.io/releases/download/weather-page-assets-v1/ski-boat.png';
+const receiver = 'https://vwskfa-page-opens.cbwtnk7qx2.chatgpt.site/open';
 
 async function test(browser, host) {
   const page = await browser.newPage();
@@ -15,7 +15,12 @@ async function test(browser, host) {
       const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);
       if (fs.existsSync(file)) return route.fulfill({path:file});
     }
-    if (url.hostname === 'github.com' && url.pathname === iconPath) opens.push(url.href);
+    if (url.href === receiver) {
+      const request = route.request();
+      assert.equal(request.method(), 'POST');
+      opens.push(request.postData());
+      return route.fulfill({status:204, headers:{'Access-Control-Allow-Origin':'https://vwskfa.github.io'}});
+    }
     return route.abort();
   });
   const show = async state => {
@@ -39,6 +44,7 @@ async function test(browser, host) {
   assert.equal(opens.length, isPublic ? 2 : 0, 'return from Messages to the same open tab');
   await show('visible');
   assert.equal(opens.length, isPublic ? 2 : 0, 'duplicate visible event');
+  if (isPublic) assert.equal(new Set(opens).size, 2, 'new opening gets a fresh event ID');
   await page.close();
 }
 (async () => {
