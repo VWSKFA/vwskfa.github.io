@@ -1,5 +1,5 @@
 import {parkData} from './park-data.js';
-import {outlookUrl, usable, zone} from './forecast-source.js';
+import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, skiWind} from './forecast-source.js?v=basinwind1';
 
 const conditions = new Map([
   [0,'Clear'],[1,'Mostly clear'],[2,'Partly cloudy'],[3,'Overcast'],
@@ -19,6 +19,13 @@ async function json(url) {
   if (!response.ok) throw Error('Forecast unavailable');
   return response.json();
 }
+function skiMark() {
+  const image=document.createElement('img');
+  image.src='./ski-boat.svg';image.className='ski-mark';
+  image.alt='Skiing: forecast wind below 10 km/h';
+  return image;
+}
+
 function display(data) {
   const today = localDate.format(new Date());
   if (!usable(data.daily)) return 0;
@@ -35,6 +42,20 @@ function display(data) {
       const cell = document.createElement(index ? 'span' : 'strong');
       cell.textContent=text;row.append(cell);
     });
+    const wind = document.createElement('div');
+    wind.className='wind-line';
+    const speed = d.wind_speed_10m_max?.[i], gust = d.wind_gusts_10m_max?.[i];
+    const direction = windDirection(d.wind_direction_10m_dominant?.[i]);
+    const summary = document.createElement('b');
+    summary.textContent = speed===0 ? 'Wind calm' : direction==='—' ? 'Wind' : 'Wind from '+direction;
+    if (skiWind(speed)) wind.append(skiMark());
+    wind.append(summary);
+    for (const text of ['Max '+fmt(speed,' km/h'), 'Gusts '+fmt(gust,' km/h')]) {
+      const span = document.createElement('span');
+      span.textContent=text;
+      wind.append(span);
+    }
+    row.append(wind);
     rows.push(row);
   });
   if (rows.length) {
@@ -48,7 +69,7 @@ async function load() {
   try {
     const saved = await parkData('outlook');
     count = display(saved);
-    if (count === 7 && Date.now()-Date.parse(saved.retrieved)<6*3600_000) return;
+    if (count === 7 && hasWindForecast(saved.daily) && Date.now()-Date.parse(saved.retrieved)<6*3600_000) return;
   } catch {}
   try {
     const fresh = await json(outlookUrl);
@@ -57,3 +78,47 @@ async function load() {
   if (!count) document.getElementById('stamp').textContent='Forecast temporarily unavailable.';
 }
 load();
+
+const hourLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',timeZoneName:'short'});
+function displayHourly(data) {
+  const hours=windHours(data.hourly,Date.now()/1000);
+  if (!hours.some(h=>Number.isFinite(h.speed))) return false;
+  const summary=document.getElementById('ski-window');
+  const first=hours.findIndex(h=>skiWind(h.speed));
+  if (first>=0) {
+    let last=first;
+    while(last+1<hours.length && hours[last+1].time===hours[last].time+3600 && skiWind(hours[last+1].speed)) last++;
+    summary.replaceChildren(skiMark(),document.createTextNode(' Wind below 10 km/h · '+
+      hourLabel.format(hours[first].time*1000)+' to '+hourLabel.format((hours[last].time+3600)*1000)));
+  } else {
+    summary.textContent=hours.length===24 && hours.every(h=>Number.isFinite(h.speed))
+      ? 'No hours forecast below 10 km/h.' : 'No wind below 10 km/h in the available hours.';
+  }
+  const rows=hours.map(h=>{
+    const row=document.createElement('tr');
+    row.insertCell().textContent=hourLabel.format(h.time*1000);
+    row.insertCell().textContent=h.speed===0?'—':windDirection(h.direction);
+    const speed=row.insertCell();speed.textContent=fmt(h.speed,'');
+    if (skiWind(h.speed)) speed.append(skiMark());
+    row.insertCell().textContent=fmt(h.gust,'');
+    return row;
+  });
+  document.getElementById('hourly-wind').replaceChildren(...rows);
+  document.getElementById('wind-detail').hidden=false;
+  document.getElementById('wind-stamp').textContent='Open-Meteo forecast retrieved '+time.format(new Date(data.retrieved))+'. Boat and skier mark hours with wind below 10 km/h. Gusts can be higher.';
+  return true;
+}
+async function loadHourly() {
+  let shown=false;
+  try {
+    const saved=await parkData('windOutlook');
+    shown=displayHourly(saved);
+    if (shown && Date.now()-Date.parse(saved.retrieved)<6*3600_000) return;
+  } catch {}
+  try {
+    const fresh=await json(hourlyWindUrl);
+    shown=displayHourly({hourly:fresh.hourly,retrieved:new Date().toISOString()}) || shown;
+  } catch {}
+  if (!shown) document.getElementById('ski-window').textContent='Hourly wind forecast unavailable.';
+}
+loadHourly();

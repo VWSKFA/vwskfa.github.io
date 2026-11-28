@@ -9,14 +9,22 @@ a{color:#155781;text-underline-offset:.18em}h1{margin:1rem 0 0;font-size:clamp(1
 ol{padding:0;list-style:none;background:#fbfdff;border-radius:1rem;border:1px solid #c0d9ec}
 li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:center;gap:.45rem;padding:.8rem 1rem}li+li{border-top:1px solid #d5e6f1}li strong{font-size:1.04rem}
 @media(max-width:620px){li{grid-template-columns:1fr 1fr}li span:nth-child(n+3){font-size:.92rem}}
+.wind-line{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.2rem 1rem;color:#174764}.wind-line b{font-weight:650}
+.ski-mark{width:2.8rem;height:1.4rem;vertical-align:middle}.wind-hours{background:#fbfdff;border:1px solid #c0d9ec;border-radius:1rem;padding:.75rem 1rem}.wind-hours h2{font-size:1.1rem;margin:0}.wind-hours p{margin:.35rem 0}.wind-hours summary{cursor:pointer;color:#155781;font-weight:650}.wind-hours table{width:100%;margin-top:.6rem;border-collapse:collapse;font-variant-numeric:tabular-nums}.wind-hours th,.wind-hours td{text-align:left;padding:.35rem .15rem;border-bottom:1px solid #d5e6f1}.wind-hours td img{width:2rem}.wind-hours th{font-size:.84rem}
 </style>
 <main>
-<nav><a href="./">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
+<nav><a href="./index.html">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
 <h1>Waranga Basin · 7-day forecast</h1>
 <p id="stamp" role="status">Loading forecast…</p>
+<section class="wind-hours" aria-labelledby="hourly-title">
+<h2 id="hourly-title">Basin wind · next 24 hours</h2>
+<p id="ski-window" role="status">Loading hourly wind…</p>
+<details id="wind-detail" hidden><summary>Hourly wind and gusts</summary>
+<table><thead><tr><th>Time</th><th>From</th><th>Wind<br>km/h</th><th>Gusts<br>km/h</th></tr></thead><tbody id="hourly-wind"></tbody></table>
+<small id="wind-stamp"></small></details></section>
 <ol id="days" aria-label="Daily forecast" hidden></ol>
 <p><a href="https://wind.willyweather.com.au/vic/goulburn/waranga.html">Waranga wind forecast on WillyWeather</a></p>
-<small>Daily weather from <a href="https://open-meteo.com/">Open-Meteo</a>. Rain chance is the highest hourly probability for each day. Amounts are forecast precipitation totals.</small>
+<small>Daily model forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Rain chance is the highest hourly probability for each day. Wind direction is the prevailing direction the wind comes from. Wind and gust speeds are daily maxima at 10 m.</small>
 </main>
-<script type="module" src="./forecast.js"></script>
+<script type="module" src="./forecast.js?v=basinwind1"></script>
 </html>

@@ -1,4 +1,4 @@
-import {outlookUrl, usable} from './public/forecast-source.js';
+import {outlookUrl, usable, hasWindForecast} from './public/forecast-source.js';
 import {readFile, writeFile} from 'node:fs/promises';
 import {levels, alerts, parseLevels, parseAlert} from './lib/basin.mjs';
 import {gaugeFeed, gaugeHistory} from './lib/rain.mjs';
@@ -61,7 +61,7 @@ console.log('Fresh sources:', {weather:!!weather, rain:!!rain, report:!!report, 
 
 const outlook = await optional('Waranga Basin seven-day forecast', async () => {
   const data = await get(outlookUrl, 'json');
-  if (!usable(data.daily)) throw Error('Incomplete daily forecast');
+  if (!usable(data.daily) || !hasWindForecast(data.daily)) throw Error('Incomplete daily forecast');
   return {daily:data.daily, retrieved:new Date().toISOString()};
 });
 if (outlook) {

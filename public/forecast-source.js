@@ -1,9 +1,22 @@
 export const zone = 'Australia/Melbourne';
 export const fields = ['weather_code', 'temperature_2m_min', 'temperature_2m_max', 'precipitation_probability_max', 'precipitation_sum'];
+const windFields = ['wind_speed_10m_max','wind_gusts_10m_max','wind_direction_10m_dominant'];
+const compass = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+
+export function windDirection(degrees) {
+  if (!Number.isFinite(degrees) || degrees<0 || degrees>360) return '—';
+  return compass[Math.round(degrees/22.5) % compass.length];
+}
+
+export function hasWindForecast(daily) {
+  return windFields.every(field=>Array.isArray(daily?.[field]) &&
+    daily[field].length===7 && daily[field].some(Number.isFinite));
+}
+
 export const outlookUrl = new URL('https://api.open-meteo.com/v1/forecast');
 outlookUrl.search = new URLSearchParams({
   latitude: '-36.555', longitude: '145.100', timezone: zone,
-  daily: [...fields, 'sunrise', 'sunset'].join(','), forecast_days: '7'
+  daily: [...fields, ...windFields, 'sunrise', 'sunset'].join(','), wind_speed_unit: 'kmh', forecast_days: '7'
 });
 export function usable(daily) {
   return Array.isArray(daily?.time) && daily.time.length === 7 &&
@@ -12,4 +25,25 @@ export function usable(daily) {
       daily[key].every((value,i) => typeof value === 'string' && value.startsWith(daily.time[i]+'T') && Number.isFinite(Date.parse(value+'Z')))) &&
     fields.every(key => Array.isArray(daily[key]) && daily[key].length === 7) &&
     daily.temperature_2m_max.some(Number.isFinite);
+}
+
+export const hourlyWindUrl = new URL(outlookUrl);
+hourlyWindUrl.searchParams.delete('daily');
+hourlyWindUrl.searchParams.delete('forecast_days');
+hourlyWindUrl.searchParams.set('hourly','wind_speed_10m,wind_gusts_10m,wind_direction_10m');
+hourlyWindUrl.searchParams.set('forecast_hours','48');
+hourlyWindUrl.searchParams.set('timeformat','unixtime');
+
+export function skiWind(speed) {
+  return Number.isFinite(speed) && speed >= 0 && speed < 10;
+}
+
+export function windHours(hourly, now) {
+  const start = Math.floor(now/3600)*3600;
+  if (!Array.isArray(hourly?.time)) return [];
+  return hourly.time.flatMap((time,i)=>{
+    if (!Number.isFinite(time) || time<start || time>=start+86400) return [];
+    return [{time,speed:hourly.wind_speed_10m?.[i] ?? null,gust:hourly.wind_gusts_10m?.[i] ?? null,
+      direction:hourly.wind_direction_10m?.[i] ?? null}];
+  });
 }
