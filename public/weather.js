@@ -35,7 +35,8 @@ function openTrend(key) {
     }
   }
   el('title').textContent=item.label;
-  el('period').textContent=item.period;
+  const reportLine=item.daily && latestGmwChange ? ' Latest GMW report: '+latestGmwChange+'.' : '';
+  el('period').textContent=item.period+reportLine;
   const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,640,220);
   const points=item.values.filter(p=>num(p[1]));
@@ -173,19 +174,27 @@ async function loadWeather(){
     el('wxstamp').textContent=el('metrics').children.length?'Refresh unavailable · previous model reading shown.':'Weather feed unavailable. Try again shortly.';
   }
 }
+let latestGmwChange='';
+function dailyMove(value,unit) {
+  if(value===0)return 'unchanged';
+  return (value>0?'↑ ':'↓ ')+fmt(Math.abs(value),unit);
+}
 async function loadBasin(){
   try {
-    const {report:r,alert,checked,snapshot}=await parkData('basin');
+    const {report:r,alert,checked,snapshot,dailyChange}=await parkData('basin');
     el('alert').textContent=alert?'Blue-green algae · '+alert+' (checked '+stamp(checked)+')':'Blue-green algae status unavailable. Check the GMW notices.';
     if(!r)throw Error();
     el('waterstamp').textContent=(snapshot?'Saved GMW · ':'GMW · ')+r.date.replace(/([A-Za-z]{3})[a-z]+/,'$1');
+    const hasChange=dailyChange?.reportDate===r.date && num(dailyChange.levelCm) && num(dailyChange.capacityPoints);
+    const change=hasChange?'Daily '+dailyMove(dailyChange.levelCm,' cm'):'Daily change unavailable';
+    latestGmwChange=r.date+', '+fmt(r.pct,'% full')+', '+change+(hasChange?' (capacity '+dailyMove(dailyChange.capacityPoints,' pts')+')':'');
     const storage=el('storage');storage.firstElementChild.textContent='Capacity';
     storage.lastElementChild.textContent=fmt(r.pct,'% full');
     series.set('storage',{label:'Basin storage',unit:'%',values:r.months,period:'Monthly storage levels published by Goulburn-Murray Water · report dated '+r.date});
     updateStorageButton();
-    el('waterdetails').textContent=[num(r.level)?fmt(r.level,' m AHD'):null,num(r.volume)?fmt(r.volume,' ML'):null,
+    el('waterdetails').textContent=[num(r.level)?fmt(r.level,' m AHD'):null,num(r.volume)?fmt(r.volume,' ML'):null,change,
       num(r.last)?'Last year '+fmt(r.last,'% full'):null,num(r.weekly)?'Weekly '+(r.weekly>0?'+':'')+fmt(r.weekly,' pts'):null].filter(Boolean).join(' · ');
-  }catch{el('waterstamp').textContent='Storage update unavailable. See the dated GMW report.';
+  }catch{latestGmwChange='';el('waterstamp').textContent='Storage update unavailable. See the dated GMW report.';
     updateStorageButton();el('storage').lastElementChild.textContent='—';el('waterdetails').textContent='';
     el('alert').textContent='Check GMW for the latest algae notices.';}
 }
