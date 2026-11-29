@@ -11,6 +11,7 @@
   <link rel="manifest" href="../park-weather.webmanifest?v=searchname1">
   <script>
     function openInstalledWeather() {
+      if (new URLSearchParams(location.search).get('share') === '1') return;
       if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
         location.replace('../');
       }

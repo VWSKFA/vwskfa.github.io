@@ -102,8 +102,8 @@ figure img.map{border-radius:1rem}
 #metrics{gap:.35rem}.rain-metric{display:flex;justify-content:space-between;align-items:center;gap:.4rem;width:100%;margin-top:.35rem;min-height:2rem}
 #change,#waterdetails,#alert{line-height:1.32}
 footer{align-self:end;display:flex;align-items:center;justify-self:stretch;justify-content:space-between;gap:.5rem;background:transparent;color:var(--muted);padding:.15rem 0;font-size:.75rem}
-footer a{color:var(--link)}.share-link{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;flex:none;background:var(--ink);color:#fff;padding:.48rem .8rem;text-decoration:none;border-radius:2rem;font:650 .82rem/1.1 var(--face)}
-.share-link::before{content:"↗";font-size:1rem}
+footer a{color:var(--link)}.share-link{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;flex:none;color:var(--link);padding:.4rem .2rem;text-decoration:underline;font:650 .82rem/1.1 var(--face)}
+
 dialog{font-family:var(--face);background:white}#close{border-radius:2rem}
 @media(max-width:650px){header{padding:.45rem .7rem;gap:.55rem;border-radius:.8rem}header .basin-mark{width:2rem;height:2rem;border-radius:.6rem}header h1{font-size:1.45rem}header .subtitle{font-size:.74rem;margin:.1rem 0 0}
 main{gap:.35rem}.rain-metric{min-height:1.7rem}.metric{padding:.24rem .4rem}#metrics{gap:.23rem}.share-link{padding:.34rem .65rem}footer{font-size:.7rem}.conditions-tile h2{font-family:var(--face)}}
