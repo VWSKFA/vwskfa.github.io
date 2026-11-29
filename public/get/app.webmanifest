@@ -7,5 +7,5 @@
   "display": "standalone",
   "theme_color": "#e3f3ff",
   "background_color": "#e3f3ff",
-  "icons": [{"src": "./park-weather.png", "sizes": "512x512", "type": "image/png"}]
+  "icons": [{"src": "./park-weather-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "./park-weather.png", "sizes": "512x512", "type": "image/png"}]
 }

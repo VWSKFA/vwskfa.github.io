@@ -18,6 +18,22 @@
     openInstalledWeather();
     window.addEventListener('pageshow', openInstalledWeather);
   </script>
+  <script>
+    let installPrompt;
+    function updateInstallButton() {
+      const button = document.getElementById('install');
+      if (button) button.hidden = !installPrompt;
+    }
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      updateInstallButton();
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = undefined;
+      updateInstallButton();
+    });
+  </script>
   <style>
     * { box-sizing: border-box }
     body { margin: 0; padding: 1rem; font: 1.2rem/1.45 system-ui,sans-serif; color: #153650; background: #e3f3ff }
@@ -32,21 +48,49 @@
     a { color: #175b7b }
     .weather { display: block; text-align: center; background: #174764; color: white; padding: .75rem; border-radius: .65rem; font-weight: bold; text-decoration: none }
     details { margin-top: 1rem }
-    summary { cursor: pointer; font-size: 1rem; padding: .3rem 0 }
+    summary { cursor: pointer; font-weight: bold; padding: .5rem 0 }
+    #install { font: inherit; font-weight: bold; color: #174764; background: #e3f3ff; border: 1px solid #89b8d0; border-radius: .65rem; padding: .65rem; width: 100%; margin-top: .75rem }
   </style>
 </head>
 <body>
   <main>
     <header><h1>Park Weather</h1><p>Sapling Point · VWSKFA</p></header>
-    <h2>Save it on your iPhone</h2>
+    <a class="weather" href="../">View weather now</a>
+    <button type="button" id="install" hidden>Install Park Weather</button>
+    <details id="iphone">
+    <summary>Save on iPhone</summary>
     <ol>
       <li>In Safari, tap <strong>Share</strong> <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg>. If it’s hidden, open the page menu first.</li>
       <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
       <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
     </ol>
-    <p>Next time, tap <strong>Park Weather</strong> on your Home Screen.</p>
-    <a class="weather" href="../">View weather now</a>
-    <details><summary>Can’t find Add to Home Screen?</summary><p>Open this link in Safari. In the Share menu, scroll to <strong>Edit Actions</strong> and add <strong>Add to Home Screen</strong>.</p></details>
+    <p>If the option is missing, open this page in Safari and tap <strong>Edit Actions</strong> at the bottom of the Share menu.</p>
+    </details>
+    <details id="android">
+      <summary>Save on Android</summary>
+      <ol>
+        <li>In Chrome, tap the <strong>three dots ⋮</strong>.</li>
+        <li>Tap <strong>Install and create shortcut</strong> or <strong>Add to Home screen</strong>, depending on your phone.</li>
+        <li>Choose <strong>Install</strong> or <strong>Add</strong> and confirm.</li>
+      </ol>
+    </details>
+    <script>
+      const agent = navigator.userAgent;
+      if (/Android/i.test(agent)) document.getElementById('android').open = true;
+      else if (/iPhone|iPad|iPod/i.test(agent)) document.getElementById('iphone').open = true;
+      updateInstallButton();
+      document.getElementById('install').addEventListener('click', async () => {
+        const prompt = installPrompt;
+        if (!prompt) return;
+        installPrompt = undefined;
+        updateInstallButton();
+        try {
+          await prompt.prompt();
+        } catch {
+          document.getElementById('android').open = true;
+        }
+      });
+    </script>
   </main>
 </body>
 </html>
