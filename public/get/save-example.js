@@ -5,7 +5,7 @@ const play = document.getElementById('example-play');
 const next = document.getElementById('example-next');
 const caption = document.getElementById('example-caption');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const steps = ['Tap the toolbar Share icon', 'Choose Add to Home Screen', 'Tap Add', 'Swipe down on the Home Screen', 'Search Park Weather and tap the wakeboard icon'];
+const steps = ['Tap the toolbar Share icon', 'Tap View More if needed', 'Choose Add to Home Screen', 'Tap Add', 'Swipe down on the Home Screen', 'Search Park Weather and tap the wakeboard icon'];
 const iphone = /iPhone|iPod/i.test(navigator.userAgent);
 const flip = document.getElementById('flip-cue');
 document.body.dataset.toolbar = /CriOS/i.test(navigator.userAgent) ? 'top' : 'bottom';
@@ -59,7 +59,7 @@ function openGuide() {
 
 document.getElementById('find-demo').addEventListener('click', () => {
   pause();
-  step = 3;
+  step = 4;
   if (reduced.matches) render();
   else start();
 });
