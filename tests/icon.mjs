@@ -11,7 +11,9 @@ for (const entry of ['index.html', 'get/index.html']) {
     assert.equal(new URL(touchIcon, page).href, new URL('icons/vwskfa-wakeboard-180.png', publicRoot).href);
     const manifest = new URL(html.match(/<link rel="manifest" href="([^"]+)"/)[1], page);
     const app = JSON.parse(readFileSync(manifest));
-    assert.equal(app.name, 'Park Weather');
+    assert.equal(app.name, 'Park Weather VWSKFA');
+    assert.equal(app.short_name, app.name);
+    assert.ok(html.includes('apple-mobile-web-app-title" content="'+app.name+'"'));
     for (const [icon, size] of [[new URL(touchIcon, page),180], ...app.icons.map(icon=>[new URL(icon.src, manifest),parseInt(icon.sizes)])]) {
       const png = readFileSync(icon);
       assert.equal(png.toString('ascii',1,4), 'PNG');
