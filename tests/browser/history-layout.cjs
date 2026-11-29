@@ -48,6 +48,11 @@ try{
     const nav=await page.locator('.park-nav').boundingBox();
     assert.ok(Math.abs(card.y-image.y)<=1 && Math.abs(nav.x-card.x)<=1 && nav.y>=card.y+card.height-1,
       'Weather and navigation must stack beside the lake');
+    assert.ok(Math.abs(nav.y+nav.height-image.y-image.height)<=2,'Lake and weather buttons must end together');
+    const weather=await page.locator('.weather-metrics').boundingBox();
+    assert.ok(weather.y-nav.y-nav.height>=9,'Divider needs breathing room');
+    const labels=page.locator('#metrics .weather-trend:enabled:visible .trend-link');
+    for(const label of await labels.all())assert.ok(await label.isVisible(),'Every enabled weather trend needs a visible label');
     const trendButton=page.locator('#metrics .weather-trend').first();
     await page.waitForFunction(()=>document.querySelector('#metrics .weather-trend.tap-demo'));
     assert.equal(await trendButton.evaluate(el=>getComputedStyle(el,'::after').animationName),'park-tap-pointer');
