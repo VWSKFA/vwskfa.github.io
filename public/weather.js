@@ -203,16 +203,19 @@ async function loadBasin(){
     el('waterstamp').textContent=(snapshot?'Saved GMW · ':'GMW · ')+r.date.replace(/([A-Za-z]{3})[a-z]+/,'$1');
     const hasChange=dailyChange?.reportDate===r.date && num(dailyChange.levelCm) && num(dailyChange.capacityPoints);
     const previousDay=hasChange?new Date(dailyChange.previousDate+'T00:00:00Z'):null;
-    const change=previousDay && Number.isFinite(previousDay.getTime())
+    const comparable=previousDay && Number.isFinite(previousDay.getTime());
+    const change=comparable
       ? dailyMove(dailyChange.levelCm,' cm')+' since '+previousDay.toLocaleDateString('en-AU',{timeZone:'UTC',day:'numeric',month:'short'})
       : 'Daily change unavailable';
     latestGmwChange=r.date+', '+fmt(r.pct,'% full')+', '+change+(hasChange?' (capacity '+dailyMove(dailyChange.capacityPoints,' pts')+')':'');
     for(const [key,trend] of parkStorageTrends(dailyReports,r)) series.set(key,trend);
     const storage=el('storage');storage.firstElementChild.textContent='Capacity';
-    storage.lastElementChild.textContent=fmt(r.pct,'% full');
+    const capacityArrow=comparable && dailyChange.capacityPoints!==0 ? (dailyChange.capacityPoints>0?' ↑':' ↓') : '';
+    storage.lastElementChild.textContent=fmt(r.pct,'% full')+capacityArrow;
     series.set('storage',{label:'Basin storage',unit:'%',values:r.months,period:'Monthly storage levels published by Goulburn-Murray Water · report dated '+r.date});
     updateStorageButton();
-    el('waterdetails').textContent=[num(r.level)?fmt(r.level,' m AHD'):null,num(r.volume)?fmt(r.volume,' ML'):null,change,
+    const level=num(r.level)?fmt(r.level,' m AHD')+' · '+change:change;
+    el('waterdetails').textContent=[level,num(r.volume)?fmt(r.volume,' ML'):null,
       num(r.last)?'Last year '+fmt(r.last,'% full'):null,num(r.weekly)?'Weekly '+(r.weekly>0?'+':'')+fmt(r.weekly,' pts'):null].filter(Boolean).join(' · ');
   }catch{latestGmwChange='';el('waterstamp').textContent='Storage update unavailable. See the dated GMW report.';
     updateStorageButton();el('storage').lastElementChild.textContent='—';el('waterdetails').textContent='';
