@@ -8,7 +8,7 @@ for (const entry of ['index.html', 'get/index.html']) {
     const page = new URL(entry, publicRoot);
     const html = readFileSync(page, 'utf8');
     const touchIcon = html.match(/<link rel="apple-touch-icon"[^>]*href="([^"]+)"/)?.[1];
-    assert.equal(new URL(touchIcon, page).href, new URL('icons/wakeboard-180.png', publicRoot).href);
+    assert.equal(new URL(touchIcon, page).href, new URL('icons/vwskfa-wakeboard-180.png', publicRoot).href);
     const manifest = new URL(html.match(/<link rel="manifest" href="([^"]+)"/)[1], page);
     const app = JSON.parse(readFileSync(manifest));
     assert.equal(app.name, 'Park Weather');
