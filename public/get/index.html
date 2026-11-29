@@ -44,47 +44,100 @@
     #save h2 { margin-top: 1.2rem }
     .help summary { cursor: pointer; padding: .5rem 0 }
     #install-status:empty { display: none }
-    .example { margin: .75rem 0; padding: .85rem; border: 1px solid #c1d6e4; border-radius: .8rem; background: #edf6fb }
-    .example figcaption { font-weight: 650; margin-bottom: .6rem }
-    .screen { display: grid; align-content: center; min-height: 6rem; padding: .65rem; background: white; border: 2px solid #56758b; border-radius: 1rem }
-    .screen-row { display: flex; align-items: center; justify-content: space-between; gap: .65rem }
-    .address { flex: 1; padding: .45rem; background: #ebeff3; border-radius: .55rem; font-size: .95rem }
-    .tap-target { position: relative; display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .55rem; border-radius: .5rem; color: #07486b; background: #d9edf8; font-weight: bold }
-    .tap-target .share { width: 1.75rem; height: 1.75rem }
-    .screen-row:not([hidden]) .tap-target::after { content: ''; position: absolute; inset: 0; border: 3px solid #0874ac; border-radius: inherit; animation: tap 1.4s ease-out 2 }
-    @keyframes tap { from { transform: scale(.9); opacity: 1 } to { transform: scale(1.13); opacity: 0 } }
-    .screen-row[hidden] { display: none }
-    .example p { margin: .7rem 0 .3rem; font-weight: 650 }
-    .example button { font: inherit; font-size: 1rem; min-height: 44px; padding: .25rem .65rem; color: #174764; background: white; border: 1px solid #879eac; border-radius: .45rem }
-    .example.paused .tap-target::after { animation-play-state: paused }
-    @media (prefers-reduced-motion: reduce) { .screen-row:not([hidden]) .tap-target::after { animation: none } }
+    .example { margin: .35rem 0; display: grid; grid-template-columns: 6rem 1fr; align-items: center; column-gap: .85rem; padding: .65rem; border-radius: .8rem; background: #edf6fb }
+    .example[hidden],.screen-row[hidden] { display: none }
+    .example figcaption { grid-column: 2; font-size: .95rem; color: #405e74 }
+    .screen { grid-column: 1; grid-row: 1 / 4; width: 5.9rem; height: 7.5rem; padding: .62rem .25rem .3rem; border: 3px solid #284a60; border-radius: .85rem; background: white; box-shadow: inset 0 .62rem #e4eff7; display: grid }
+    .screen-row { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; text-align: center; line-height: 1.1; font-size: .72rem }
+    .mockbar { margin-top: auto; width: 100%; border-top: 1px solid #aec8d6; color: #096993; padding: .2rem }
+    .mockbar .share { width: 1.65rem; height: 1.65rem }
+    .tap-target { color: #064d70; font-weight: bold; background: #d8edf7; border-radius: .3rem; padding: .2rem }
+    .screen-row:not([hidden]) .tap-target { animation: highlight 1.2s ease-in-out 2 }
+    @keyframes highlight { 50% { box-shadow: 0 0 0 3px #0785aa } }
+    .swipe-mark { font-size: 1.8rem; color: #116d90; animation: swipe 1.4s ease-in-out infinite }
+    @keyframes swipe { 50% { transform: translateY(.3rem) } }
+    .mini-icon { width: 2.1rem; height: 2.1rem; border-radius: .45rem }
+    .example p { margin: .1rem 0; line-height: 1.2; font-weight: 700 }
+    .example button, .plain-action { font: inherit; font-size: .9rem; cursor: pointer; color: #135b78; border: 0; background: transparent; padding: .35rem .15rem; text-decoration: underline }
+    .example.paused .tap-target,.example.paused .swipe-mark { animation-play-state: paused }
+    .find-note { margin: .5rem 0; line-height: 1.25 }
+    .find-note button { font-size: inherit; font-weight: bold; padding: 0 }
+    #toolbar-cue { display: none }
+    body.phone-guide { padding: 0 }
+    .phone-guide main { margin: 0 auto; min-height: 100vh; min-height: 100dvh; padding: .45rem .85rem; display: flex; flex-direction: column; justify-content: center; border-radius: 0 }
+    .phone-guide header { display: none }
+    .phone-guide #save > summary { text-align: left; width: max-content; min-height: 2rem; padding: .2rem; font-size: 1rem; background: transparent; color: #135b78 }
+    .back-label { display: none }
+    .phone-guide .back-label { display: inline }
+    .phone-guide .save-label { display: none }
+    .phone-guide #iphone h2 { display: none }
+    .phone-guide ol { margin: .4rem 0; line-height: 1.25; font-size: 1.07rem }
+    .phone-guide li { margin: .28rem 0 }
+    .phone-guide .weather { margin-top: .25rem; padding: .2rem; font-size: 1rem; background: transparent; text-decoration: underline }
+    .phone-guide #toolbar-cue { display: flex; align-items: center; justify-content: center; gap: .5rem; order: 1; color: #0b526e; padding: .25rem 0; margin-top: auto }
+    .phone-guide[data-toolbar="top"] #toolbar-cue { order: -1; margin-top: 0; margin-bottom: auto; justify-content: flex-end }
+    .cue-text { font-size: .94rem; line-height: 1.15 }
+    .cue-text strong { display: block }
+    .toolbar-arrow { font-size: 3.6rem; font-weight: 800; line-height: 1; animation: bounce .95s ease-in-out 5 }
+    @keyframes bounce { 50% { transform: translateY(.27rem) } }
+    [data-toolbar="top"] .toolbar-arrow { rotate: 180deg }
+    @media (max-height: 560px) {
+      .phone-guide main { padding-block: .22rem }
+      .phone-guide .example { padding: .3rem .5rem; margin: .15rem 0 }
+      .phone-guide .screen { height: 5.75rem }
+      .phone-guide .find-note { font-size: 1rem; margin: .22rem 0 }
+      .phone-guide .toolbar-arrow { font-size: 2.7rem }
+    }
+    @media (max-height: 500px) and (orientation: portrait) {
+      .phone-guide .example { grid-template-columns: 4.7rem 1fr; gap: .15rem .45rem; font-size: 1rem }
+      .phone-guide .screen { width: 4.7rem; height: 4.9rem }
+      .phone-guide .example button { min-height: 2rem; padding-block: .15rem }
+      .phone-guide .cue-text .plain-action { padding-block: .1rem }
+      .phone-guide .weather { display: none }
+      .phone-guide ol { line-height: 1.14; font-size: 1rem; margin-block: .2rem }
+      .phone-guide li { margin-block: .16rem }
+      .phone-guide .find-note { line-height: 1.16 }
+      .phone-guide #save > summary { min-height: 1.6rem }
+    }
+    @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+      .phone-guide .weather { display: none }
+      .phone-guide .find-note {font-size: .98rem; line-height: 1.15}
+      .phone-guide li {margin-block: .12rem}
+      .phone-guide ol {font-size: 1rem; line-height: 1.17}
+      .phone-guide .cue-text .plain-action {padding-block: .1rem}
+      .phone-guide main { max-width: 48rem }
+      .phone-guide #iphone { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; align-items: center }
+      .phone-guide .example { grid-column: 1; grid-row: 1 / 4 }
+    }
+    @media (prefers-reduced-motion: reduce) { .toolbar-arrow,.swipe-mark,.screen-row:not([hidden]) .tap-target { animation: none } }
   </style>
-  <script src="./save-example.js?v=1" defer></script>
+  <script src="./save-example.js?v=toolbar2" defer></script>
 </head>
 <body>
   <main>
     <header><h1>Park Weather</h1><p>Sapling Point · VWSKFA</p></header>
     <details id="save">
-      <summary>Save Park Weather to my phone</summary>
+      <summary><span class="save-label">Save Park Weather to my phone</span><span class="back-label">‹ Back</span></summary>
       <section id="iphone">
-      <h2>On your iPhone</h2>
       <figure class="example" id="save-example" hidden>
-        <figcaption>Example of where to tap</figcaption>
+        <figcaption>Watch the example</figcaption>
         <div class="screen" aria-hidden="true">
-          <div class="screen-row"><span class="address">Park Weather</span><span class="tap-target"><svg class="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg></span></div>
-          <div class="screen-row" hidden><span class="tap-target"><span aria-hidden="true">⊞</span> Add to Home Screen</span></div>
-          <div class="screen-row" hidden><strong>Park Weather</strong><span class="tap-target">Add</span></div>
+          <div class="screen-row"><strong>Park Weather</strong><span class="mockbar"><svg class="share tap-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg></span></div>
+          <div class="screen-row" hidden><span>Share menu</span><span class="tap-target">⊞ Add to Home Screen</span></div>
+          <div class="screen-row" hidden><img class="mini-icon" src="../icons/vwskfa-wakeboard-180.png" alt=""><span class="tap-target">Add</span></div>
+          <div class="screen-row" hidden><span>Home Screen</span><strong class="swipe-mark">↓</strong></div>
+          <div class="screen-row" hidden><span class="tap-target">⌕ Park Weather</span><img class="mini-icon" src="../icons/vwskfa-wakeboard-180.png" alt=""></div>
         </div>
         <p id="example-caption"></p>
-        <button type="button" id="example-play">Pause</button>
-        <button type="button" id="example-next">Next step</button>
+        <div><button type="button" id="example-play">Pause</button> <button type="button" id="example-next">Next step</button></div>
       </figure>
-    <ol>
-      <li>Tap your browser’s <strong>Share</strong> button <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg>. Look for the square with the arrow pointing up. In Chrome, look beside the address bar. In Safari, check the toolbar or the page menu.</li>
-      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-      <li>Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it switched on.</li>
-    </ol>
-      <details class="help"><summary>Can’t find it?</summary><p>Open this page in Safari. If <strong>Add to Home Screen</strong> is missing from the Share menu, scroll to <strong>Edit Actions</strong> to add it.</p></details>
+      <h2>On your iPhone</h2>
+      <ol>
+        <li>Tap the <strong>Share icon</strong> <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg> in your <strong>browser toolbar</strong>, outside this page. If hidden, open the toolbar menu.</li>
+        <li>Choose <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong>.</li>
+      </ol>
+      <p class="find-note"><strong>Find it later:</strong> Swipe down on the Home Screen. Search <strong>Park Weather</strong>. Tap the wakeboard icon. <button type="button" class="plain-action" id="find-demo" hidden>Show me</button></p>
       </section>
       <section id="android">
       <h2>On your Android phone</h2>
@@ -95,6 +148,10 @@
       </ol>
       </section>
     </details>
+    <aside id="toolbar-cue" aria-label="Browser toolbar direction">
+      <div class="cue-text"><strong>Toolbar Share icon</strong><button type="button" id="flip-cue" class="plain-action">Toolbar at the top?</button></div>
+      <span class="toolbar-arrow" aria-hidden="true">↓</span>
+    </aside>
     <p role="status" id="install-status"></p>
     <a class="weather" href="../">View weather now</a>
     <script>
