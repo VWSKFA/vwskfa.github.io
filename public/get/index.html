@@ -44,7 +44,22 @@
     #save h2 { margin-top: 1.2rem }
     .help summary { cursor: pointer; padding: .5rem 0 }
     #install-status:empty { display: none }
+    .example { margin: .75rem 0; padding: .85rem; border: 1px solid #c1d6e4; border-radius: .8rem; background: #edf6fb }
+    .example figcaption { font-weight: 650; margin-bottom: .6rem }
+    .screen { display: grid; align-content: center; min-height: 6rem; padding: .65rem; background: white; border: 2px solid #56758b; border-radius: 1rem }
+    .screen-row { display: flex; align-items: center; justify-content: space-between; gap: .65rem }
+    .address { flex: 1; padding: .45rem; background: #ebeff3; border-radius: .55rem; font-size: .95rem }
+    .tap-target { position: relative; display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .55rem; border-radius: .5rem; color: #07486b; background: #d9edf8; font-weight: bold }
+    .tap-target .share { width: 1.75rem; height: 1.75rem }
+    .screen-row:not([hidden]) .tap-target::after { content: ''; position: absolute; inset: 0; border: 3px solid #0874ac; border-radius: inherit; animation: tap 1.4s ease-out 2 }
+    @keyframes tap { from { transform: scale(.9); opacity: 1 } to { transform: scale(1.13); opacity: 0 } }
+    .screen-row[hidden] { display: none }
+    .example p { margin: .7rem 0 .3rem; font-weight: 650 }
+    .example button { font: inherit; font-size: 1rem; min-height: 44px; padding: .25rem .65rem; color: #174764; background: white; border: 1px solid #879eac; border-radius: .45rem }
+    .example.paused .tap-target::after { animation-play-state: paused }
+    @media (prefers-reduced-motion: reduce) { .screen-row:not([hidden]) .tap-target::after { animation: none } }
   </style>
+  <script src="./save-example.js?v=1" defer></script>
 </head>
 <body>
   <main>
@@ -53,8 +68,19 @@
       <summary>Save Park Weather to my phone</summary>
       <section id="iphone">
       <h2>On your iPhone</h2>
+      <figure class="example" id="save-example" hidden>
+        <figcaption>Example of where to tap</figcaption>
+        <div class="screen" aria-hidden="true">
+          <div class="screen-row"><span class="address">Park Weather</span><span class="tap-target"><svg class="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg></span></div>
+          <div class="screen-row" hidden><span class="tap-target"><span aria-hidden="true">⊞</span> Add to Home Screen</span></div>
+          <div class="screen-row" hidden><strong>Park Weather</strong><span class="tap-target">Add</span></div>
+        </div>
+        <p id="example-caption"></p>
+        <button type="button" id="example-play">Pause</button>
+        <button type="button" id="example-next">Next step</button>
+      </figure>
     <ol>
-      <li>Tap Safari’s <strong>Share</strong> button <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg>. Look for the square with the arrow pointing up. If it’s hidden, open Safari’s page menu first.</li>
+      <li>Tap your browser’s <strong>Share</strong> button <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg>. Look for the square with the arrow pointing up. In Chrome, look beside the address bar. In Safari, check the toolbar or the page menu.</li>
       <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
       <li>Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it switched on.</li>
     </ol>
