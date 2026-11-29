@@ -20,18 +20,9 @@
   </script>
   <script>
     let installPrompt;
-    function updateInstallButton() {
-      const button = document.getElementById('install');
-      if (button) button.hidden = !installPrompt;
-    }
     window.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
       installPrompt = event;
-      updateInstallButton();
-    });
-    window.addEventListener('appinstalled', () => {
-      installPrompt = undefined;
-      updateInstallButton();
     });
   </script>
   <style>
@@ -46,49 +37,63 @@
     li::marker { color: #205a7a; font-weight: bold }
     .share { width: 1.16em; height: 1.16em; vertical-align: -.16em; color: #176187 }
     a { color: #175b7b }
-    .weather { display: block; text-align: center; background: #174764; color: white; padding: .75rem; border-radius: .65rem; font-weight: bold; text-decoration: none }
-    details { margin-top: 1rem }
-    summary { cursor: pointer; font-weight: bold; padding: .5rem 0 }
-    #install { font: inherit; font-weight: bold; color: #174764; background: #e3f3ff; border: 1px solid #89b8d0; border-radius: .65rem; padding: .65rem; width: 100%; margin-top: .75rem }
+    #save > summary, .weather { display: block; text-align: center; padding: .85rem; border-radius: .65rem; font-weight: bold; line-height: 1.3 }
+    #save > summary { background: #174764; color: white; cursor: pointer; list-style: none }
+    #save > summary::-webkit-details-marker { display: none }
+    .weather { margin-top: .8rem; background: #e3f3ff; color: #174764; text-decoration: none }
+    #save h2 { margin-top: 1.2rem }
+    .help summary { cursor: pointer; padding: .5rem 0 }
+    #install-status:empty { display: none }
   </style>
 </head>
 <body>
   <main>
     <header><h1>Park Weather</h1><p>Sapling Point · VWSKFA</p></header>
-    <a class="weather" href="../">View weather now</a>
-    <button type="button" id="install" hidden>Install Park Weather</button>
-    <details id="iphone">
-    <summary>Save on iPhone</summary>
+    <details id="save">
+      <summary>Save Park Weather to my phone</summary>
+      <section id="iphone">
+      <h2>On your iPhone</h2>
     <ol>
-      <li>In Safari, tap <strong>Share</strong> <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg>. If it’s hidden, open the page menu first.</li>
+      <li>Tap Safari’s <strong>Share</strong> button <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg>. Look for the square with the arrow pointing up. If it’s hidden, open Safari’s page menu first.</li>
       <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-      <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
+      <li>Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it switched on.</li>
     </ol>
-    <p>If the option is missing, open this page in Safari and tap <strong>Edit Actions</strong> at the bottom of the Share menu.</p>
-    </details>
-    <details id="android">
-      <summary>Save on Android</summary>
+      <details class="help"><summary>Can’t find it?</summary><p>Open this page in Safari. If <strong>Add to Home Screen</strong> is missing from the Share menu, scroll to <strong>Edit Actions</strong> to add it.</p></details>
+      </section>
+      <section id="android">
+      <h2>On your Android phone</h2>
       <ol>
         <li>In Chrome, tap the <strong>three dots ⋮</strong>.</li>
         <li>Tap <strong>Install and create shortcut</strong> or <strong>Add to Home screen</strong>, depending on your phone.</li>
         <li>Choose <strong>Install</strong> or <strong>Add</strong> and confirm.</li>
       </ol>
+      </section>
     </details>
+    <p role="status" id="install-status"></p>
+    <a class="weather" href="../">View weather now</a>
     <script>
+      const save = document.getElementById('save');
+      const status = document.getElementById('install-status');
       const agent = navigator.userAgent;
-      if (/Android/i.test(agent)) document.getElementById('android').open = true;
-      else if (/iPhone|iPad|iPod/i.test(agent)) document.getElementById('iphone').open = true;
-      updateInstallButton();
-      document.getElementById('install').addEventListener('click', async () => {
+      document.getElementById('iphone').hidden = /Android/i.test(agent);
+      document.getElementById('android').hidden = /iPhone|iPad|iPod/i.test(agent);
+      save.querySelector('summary').addEventListener('click', async event => {
+        if (!installPrompt) return;
+        event.preventDefault();
         const prompt = installPrompt;
-        if (!prompt) return;
         installPrompt = undefined;
-        updateInstallButton();
         try {
           await prompt.prompt();
+          const choice = await prompt.userChoice;
+          if (choice.outcome === 'dismissed') save.open = true;
         } catch {
-          document.getElementById('android').open = true;
+          save.open = true;
         }
+      });
+      window.addEventListener('appinstalled', () => {
+        installPrompt = undefined;
+        save.hidden = true;
+        status.textContent = 'Park Weather is installed. Tap its icon next time.';
       });
     </script>
   </main>
