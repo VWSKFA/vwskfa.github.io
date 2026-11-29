@@ -174,8 +174,7 @@ header .trend-hint {
   text-underline-offset: .12em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tap-demo:enabled:not(.weather-trend)::before, .tap-demo:enabled:not(.weather-trend)::after,
-  .tap-demo:enabled .trend-link::before, .tap-demo:enabled .trend-link::after {
+  .tap-demo:enabled::before, .tap-demo:enabled::after {
     content: "";
     position: absolute;
     right: .35rem;
@@ -183,14 +182,14 @@ header .trend-hint {
     pointer-events: none;
     opacity: 0;
   }
-  .tap-demo:enabled:not(.weather-trend)::before, .tap-demo:enabled .trend-link::before {
+  .tap-demo:enabled::before {
     width: .85rem;
     height: .85rem;
     border: 2px solid #155e90;
     border-radius: 50%;
     animation: park-tap-ring var(--tap-duration) ease-out var(--tap-delay) var(--tap-count);
   }
-  .tap-demo:enabled:not(.weather-trend)::after, .tap-demo:enabled .trend-link::after {
+  .tap-demo:enabled::after {
     width: .72rem;
     height: .98rem;
     background: #143b5c;
@@ -390,7 +389,6 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
   .park-overview .basin .radar-open {display:inline-block}
   .park-overview .ski-status strong {font-size:calc(.84rem + .08rem * var(--read-step))}
   .park-overview .ski-status small,.park-overview .park-nav a {font-size:calc(.72rem + .04rem * var(--read-step))}
-  .park-overview figure img.map {max-height:clamp(5rem,13svh,8rem)}
 }
 @media (min-width:360px) and (max-width:385px) and (min-height:600px) and (max-height:640px) {
   .park-overview {--read-step:.35}
@@ -398,4 +396,42 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
 @media (min-width:386px) and (max-width:700px) and (min-height:760px) {
   .park-overview {--read-step:1.6}
   .park-overview #metrics .trend-link {display:inline-block}
+}
+
+
+@media (max-width:700px) {
+  .park-overview {
+    grid-template-areas:"head head" "map sky" "map nav" "metrics metrics" "basin basin" "credit credit";
+    grid-template-rows:auto auto auto auto auto 1fr;
+    align-content:start;
+    row-gap:clamp(.18rem,.7svh,.45rem);
+  }
+  .park-overview figure,.park-overview .conditions-tile {align-self:start}
+  .park-overview .park-nav {align-self:start;justify-content:flex-start;gap:.25rem}
+  .park-overview .park-nav a {white-space:nowrap}
+}
+@media (min-width:386px) and (max-width:700px) and (min-height:640px) {
+  .park-overview {--read-step:1.65}
+}
+@media (min-width:386px) and (max-width:700px) and (min-height:780px) {
+  .park-overview {--read-step:2}
+}
+@media (max-width:700px) {
+  .park-overview {row-gap:3px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  .park-overview .conditions-tile .sky {margin:0}
+  .park-overview .weather-metrics #metrics {margin-top:0}
+  .park-overview #metrics .metric {padding:.1rem .22rem}
+  .park-overview #storage,.park-overview #rain-total {padding-block:.1rem}
+  .park-overview .basin p {margin:.15rem 0}
+}
+@media (max-width:700px) and (min-height:600px) {
+  .park-overview .ski-status {padding:.18rem .5rem}
+  .park-overview .ski-status small {margin:0}
+}
+@media (max-width:700px) and (max-height:675px) {
+  .park-overview {row-gap:1px}
+}
+@media (max-width:355px) and (max-height:520px) {
+  .park-overview .conditions-tile,.park-overview .basin {padding-block:.1rem}
+  .park-overview .park-nav a {padding-block:.1rem}
 }
