@@ -81,6 +81,15 @@
     .toolbar-arrow { font-size: 3.6rem; font-weight: 800; line-height: 1; animation: bounce .95s ease-in-out 5 }
     @keyframes bounce { 50% { transform: translateY(.27rem) } }
     [data-toolbar="top"] .toolbar-arrow { rotate: 180deg }
+    @media (orientation: portrait) {
+      .phone-guide[data-toolbar="bottom"] #toolbar-cue {
+        display: grid;
+        grid-template-columns: calc(50% + 8vw - 1.75rem) 3.5rem 1fr;
+        gap: 0;
+      }
+      [data-toolbar="bottom"] .cue-text { justify-self: end; padding-right: .45rem }
+      [data-toolbar="bottom"] .toolbar-arrow { justify-self: center }
+    }
     @media (max-height: 560px) {
       .phone-guide main { padding-block: .22rem }
       .phone-guide .example { padding: .3rem .5rem; margin: .15rem 0 }
