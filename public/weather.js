@@ -262,7 +262,7 @@ async function loadGauge(){
 const shareLink=document.querySelector('.share-link');
 shareLink.addEventListener('click',async event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-  const url='https://vwskfa.github.io/';
+  const url=shareLink.href;
   if(navigator.share){
     event.preventDefault();
     try{await navigator.share({title:'VWSKFA · Weather & water',url});}
