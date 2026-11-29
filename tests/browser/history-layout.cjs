@@ -49,6 +49,9 @@ try{
     assert.ok(Math.abs(card.y-image.y)<=1 && Math.abs(nav.x-card.x)<=1 && nav.y>=card.y+card.height-1,
       'Weather and navigation must stack beside the lake');
     assert.ok(Math.abs(nav.y+nav.height-image.y-image.height)<=2,'Lake and weather buttons must end together');
+    const first=await page.locator('.park-nav a').first().boundingBox();
+    const last=await page.locator('.park-nav a').last().boundingBox();
+    assert.ok(Math.abs((first.x+last.x+last.width)/2-(card.x+card.width/2))<=1,'Center the navigation buttons under the weather card');
     const weather=await page.locator('.weather-metrics').boundingBox();
     assert.ok(weather.y-nav.y-nav.height>=9,'Divider needs breathing room');
     const labels=page.locator('#metrics .weather-trend:enabled:visible .trend-link');
