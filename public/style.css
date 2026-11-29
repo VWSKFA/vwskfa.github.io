@@ -370,3 +370,32 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
   .ski-status img{width:1.5rem}.ski-status::after{display:none}.ski-status strong{font-size:.72rem}.ski-status small{font-size:.63rem}
 }
 @media(max-width:355px) and (max-height:520px){.park-overview figure img.map{max-height:12.5svh}}
+
+/* Keep the pressure column wide enough for a four-digit reading and its unit. */
+@media (min-width:360px) and (max-width:700px) and (min-height:600px) {
+  .park-overview {
+    --read-step:1; --value-size:calc(.93rem + .20rem * var(--read-step));
+    --label-size:calc(.77rem + .075rem * var(--read-step));
+  }
+  .park-overview #metrics {grid-template-columns:minmax(0,.83fr) minmax(0,1.22fr) minmax(0,1fr)}
+  .park-overview .metric b {font-size:var(--value-size);line-height:1.08}
+  .park-overview .metric span:not(.trend-link) {font-size:var(--label-size);line-height:1.12}
+  .park-overview #metrics .metric b {white-space:normal}
+  .park-overview #metrics .trend-link {display:none}
+  .park-overview #metrics .weather-trend b {text-decoration:underline dotted #5883a0;text-underline-offset:.14em}
+  .park-overview .conditions-tile .sky strong {font-size:calc(1.6rem + .38rem * var(--read-step))}
+  .park-overview .conditions-tile #condition,.park-overview .conditions-tile .meta,
+  .park-overview #change,.park-overview #waterdetails,.park-overview #alert,
+  .park-overview .basin .radar-open {font-size:var(--label-size);line-height:1.16}
+  .park-overview .basin .radar-open {display:inline-block}
+  .park-overview .ski-status strong {font-size:calc(.84rem + .08rem * var(--read-step))}
+  .park-overview .ski-status small,.park-overview .park-nav a {font-size:calc(.72rem + .04rem * var(--read-step))}
+  .park-overview figure img.map {max-height:clamp(5rem,13svh,8rem)}
+}
+@media (min-width:360px) and (max-width:385px) and (min-height:600px) and (max-height:640px) {
+  .park-overview {--read-step:.35}
+}
+@media (min-width:386px) and (max-width:700px) and (min-height:760px) {
+  .park-overview {--read-step:1.6}
+  .park-overview #metrics .trend-link {display:inline-block}
+}
