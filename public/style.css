@@ -522,3 +522,9 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
   .park-overview .park-hero {position:relative;margin-bottom:9px}
   .park-hero::after {content:"";position:absolute;inset-inline:2px;top:calc(100% + 4px);height:1px;background:#a4c4d8}
 }
+
+#storage b small {
+  display: inline;
+  font-size: .68em;
+  white-space: nowrap;
+}

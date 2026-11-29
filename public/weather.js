@@ -210,8 +210,14 @@ async function loadBasin(){
     latestGmwChange=r.date+', '+fmt(r.pct,'% full')+', '+change+(hasChange?' (capacity '+dailyMove(dailyChange.capacityPoints,' pts')+')':'');
     for(const [key,trend] of parkStorageTrends(dailyReports,r)) series.set(key,trend);
     const storage=el('storage');storage.firstElementChild.textContent='Capacity';
-    const capacityArrow=comparable && dailyChange.capacityPoints!==0 ? (dailyChange.capacityPoints>0?' ↑':' ↓') : '';
-    storage.lastElementChild.textContent=fmt(r.pct,'% full')+capacityArrow;
+    const capacityValue=storage.lastElementChild;
+    capacityValue.textContent=fmt(r.pct,'% full');
+    if(comparable && dailyChange.capacityPoints!==0){
+      const movement=document.createElement('small');
+      movement.textContent=dailyMove(dailyChange.capacityPoints,' pts');
+      movement.title='Capacity change in percentage points since the previous daily report';
+      capacityValue.append(' ',movement);
+    }
     series.set('storage',{label:'Basin storage',unit:'%',values:r.months,period:'Monthly storage levels published by Goulburn-Murray Water · report dated '+r.date});
     updateStorageButton();
     const level=num(r.level)?fmt(r.level,' m AHD')+' · '+change:change;
