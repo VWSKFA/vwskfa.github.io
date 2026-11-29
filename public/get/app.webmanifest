@@ -1,0 +1,11 @@
+{
+  "id": "/",
+  "name": "Park Weather",
+  "short_name": "Park Weather",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#e3f3ff",
+  "background_color": "#e3f3ff",
+  "icons": [{"src": "./park-weather.png", "sizes": "512x512", "type": "image/png"}]
+}

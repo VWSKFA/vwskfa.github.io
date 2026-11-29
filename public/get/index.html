@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e3f3ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Park Weather">
+  <title>Park Weather</title>
+  <link rel="apple-touch-icon" href="./park-weather.png">
+  <link rel="manifest" href="./app.webmanifest">
+  <script>
+    function openInstalledWeather() {
+      if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+        location.replace('../');
+      }
+    }
+    openInstalledWeather();
+    window.addEventListener('pageshow', openInstalledWeather);
+  </script>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; padding: 1rem; font: 1.2rem/1.45 system-ui,sans-serif; color: #153650; background: #e3f3ff }
+    main { max-width: 30rem; margin: 1rem auto; padding: clamp(1rem,4vw,2rem); border-radius: 1rem; background: white }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.1 }
+    header p { margin: .25rem 0 1.4rem; color: #405e74 }
+    h2 { font-size: 1.45rem; margin: 0 }
+    ol { padding-left: 1.65rem; margin: .7rem 0 1.4rem }
+    li { margin: .7rem 0; padding-left: .25rem }
+    li::marker { color: #205a7a; font-weight: bold }
+    .share { width: 1.16em; height: 1.16em; vertical-align: -.16em; color: #176187 }
+    a { color: #175b7b }
+    .weather { display: block; text-align: center; background: #174764; color: white; padding: .75rem; border-radius: .65rem; font-weight: bold; text-decoration: none }
+    details { margin-top: 1rem }
+    summary { cursor: pointer; font-size: 1rem; padding: .3rem 0 }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Park Weather</h1><p>Sapling Point · VWSKFA</p></header>
+    <h2>Save it on your iPhone</h2>
+    <ol>
+      <li>In Safari, tap <strong>Share</strong> <svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H5v13h14V8h-3M12 14V2m-4 4 4-4 4 4"/></svg>. If it’s hidden, open the page menu first.</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
+    </ol>
+    <p>Next time, tap <strong>Park Weather</strong> on your Home Screen.</p>
+    <a class="weather" href="../">View weather now</a>
+    <details><summary>Can’t find Add to Home Screen?</summary><p>Open this link in Safari. In the Share menu, scroll to <strong>Edit Actions</strong> and add <strong>Add to Home Screen</strong>.</p></details>
+  </main>
+</body>
+</html>
