@@ -22,6 +22,8 @@ async function run() {
       const detail = value.locator('small');
       assert.equal(await detail.count(), Number(Boolean(expected)));
       if (expected) {
+        assert.equal(await detail.innerText(), Math.abs(points)+' pts');
+        assert.equal(await detail.evaluate(el => getComputedStyle(el).color), points>0?'rgb(39, 101, 72)':'rgb(152, 70, 64)');
         assert.ok(await detail.evaluate(el => parseFloat(getComputedStyle(el).fontSize) < parseFloat(getComputedStyle(el.parentElement).fontSize)));
         assert.ok(await detail.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth));
       }

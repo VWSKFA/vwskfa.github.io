@@ -525,6 +525,10 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
 
 #storage b small {
   display: inline;
-  font-size: .68em;
+  font-size: .65em;
+  font-weight: 500;
   white-space: nowrap;
 }
+
+#storage .capacity-rise {color: #276548}
+#storage .capacity-fall {color: #984640}
