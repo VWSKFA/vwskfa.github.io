@@ -259,21 +259,6 @@ async function loadGauge(){
     value.textContent='Unavailable';button.disabled=true;
   }
 }
-const shareLink=document.querySelector('.share-link');
-shareLink.addEventListener('click',async event=>{
-  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-  const url=shareLink.href;
-  if(navigator.share){
-    event.preventDefault();
-    try{await navigator.share({title:'VWSKFA · Weather & water',url});}
-    catch(error){if(error.name!=='AbortError')location.assign(url);}
-  }else if(window.isSecureContext && navigator.clipboard){
-    event.preventDefault();
-    try{await navigator.clipboard.writeText(url);shareLink.textContent='Link copied';setTimeout(()=>{shareLink.textContent='Share public page';},2200);}
-    catch{location.assign(url);}
-  }
-});
-
 const storageViews = ['gaugeCapacity','gaugeLevel','parkCapacity','parkLevel','capacityDaily','levelDaily','storage'];
 let dailyStorageReady = false;
 let basinReady = false;

@@ -121,6 +121,13 @@
       .phone-guide .example { grid-column: 1; grid-row: 1 / 4 }
     }
     @media (prefers-reduced-motion: reduce) { .toolbar-arrow,.swipe-mark,.screen-row:not([hidden]) .tap-target { animation: none } }
+    .share-setup { text-align:center; margin:1rem auto 0; border-top:1px solid #bfd4df; padding-top:.75rem }
+    .share-setup img { display:block; width:min(10rem,65vw); height:auto; margin:0 auto .4rem }
+    .share-setup a { display:inline-block; font-weight:bold }
+    .share-setup p { margin:.35rem 0; font-size:1rem }
+    .share-setup button { font:inherit; padding:.45rem .7rem; margin:.25rem; border:1px solid #a7c8da; border-radius:.5rem; background:#edf6fb; color:#174764 }
+    .share-setup input { max-width:100% }
+    #save[open] ~ .share-setup { display:none }
   </style>
   <script src="./save-example.js?v=view-more1" defer></script>
 </head>
@@ -166,9 +173,45 @@
     </aside>
     <p role="status" id="install-status"></p>
     <a class="weather" href="../">View weather now</a>
+    <section class="share-setup" aria-label="Share Park Weather">
+      <a href="#save" data-open-setup><img src="./share-qr.png" width="160" height="160" alt="Setup QR code">Open setup on this phone</a>
+      <p>Someone else can scan the code with their camera.</p>
+      <button type="button" id="send-setup" hidden>Send link</button><button type="button" id="copy-setup">Copy link</button>
+      <p id="share-status" aria-live="polite"></p><input id="setup-url" aria-label="Setup link" readonly hidden>
+    </section>
     <script>
       const save = document.getElementById('save');
       const status = document.getElementById('install-status');
+
+      const setupUrl = new URL('./', location.href).href;
+      document.querySelectorAll('[data-open-setup]').forEach(link => link.addEventListener('click',event => {
+        event.preventDefault();
+        if (!save.open) save.querySelector('summary').click();
+        save.querySelector('summary').focus();
+      }));
+      const copy = document.getElementById('copy-setup');
+      const send = document.getElementById('send-setup');
+      const copyStatus = document.getElementById('share-status');
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(setupUrl);
+          copyStatus.textContent = 'Setup link copied.';
+        } catch {
+          const field = document.getElementById('setup-url');
+          field.hidden = false;
+          field.value = setupUrl;
+          field.select();
+          copyStatus.textContent = 'Select Copy to share this link.';
+        }
+      };
+      if (navigator.share) {
+        send.hidden = false;
+        send.onclick = async () => {
+          try { await navigator.share({title:document.title, url:setupUrl}); }
+          catch (error) { if (error.name !== 'AbortError') copyStatus.textContent = 'Use Copy link to share.'; }
+        };
+      }
+
       const agent = navigator.userAgent;
       document.getElementById('iphone').hidden = /Android/i.test(agent);
       document.getElementById('android').hidden = /iPhone|iPad|iPod/i.test(agent);
