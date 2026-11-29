@@ -42,6 +42,16 @@ try{
     }
   }
   await visibleOverview();
+  if(width<=700){
+    const image=await page.locator('img.map').boundingBox();
+    const card=await page.locator('.conditions-tile').boundingBox();
+    const nav=await page.locator('.park-nav').boundingBox();
+    assert.ok(Math.abs(card.y-image.y)<=1 && Math.abs(nav.x-card.x)<=1 && nav.y>=card.y+card.height-1,
+      'Weather and navigation must stack beside the lake');
+    const trendButton=page.locator('#metrics .weather-trend').first();
+    await page.waitForFunction(()=>document.querySelector('#metrics .weather-trend.tap-demo'));
+    assert.equal(await trendButton.evaluate(el=>getComputedStyle(el,'::after').animationName),'park-tap-pointer');
+  }
   if(phone){
     const header=await page.locator('header').boundingBox();
     const padding=await page.locator('main').evaluate(el=>parseFloat(getComputedStyle(el).paddingTop));
