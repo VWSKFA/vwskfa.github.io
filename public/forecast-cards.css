@@ -1,0 +1,63 @@
+:root {
+  --ink: #123538;
+  --muted: #4a6568;
+  --edge: #cfddda;
+  --water: #125d60;
+}
+body {background: #edf3f1; color: var(--ink);}
+main {max-width: 62rem; padding: clamp(.75rem, 3vw, 2rem);}
+nav {justify-content: space-between; margin: .3rem .25rem 1rem;}
+nav a, main > p a {color: var(--water); font-weight: 650;}
+.forecast-head {
+  padding: clamp(1.25rem, 4vw, 2.4rem);
+  background: linear-gradient(92deg, #073b40 10%, rgba(7,55,58,.94) 42%, rgba(7,55,58,.48)), url('./basin.jpg') center 47% / cover;
+  color: white; border-radius: 1.15rem; margin-bottom: 1rem;
+}
+.forecast-head h1 {font-size: clamp(1.7rem, 4.8vw, 2.8rem); margin: 0; line-height: 1.1; letter-spacing: -.035em;}
+.forecast-head h1 span {display: block; color: #c6ece1; font-size: .91rem; font-weight: 650; letter-spacing: .02em; margin-bottom: .45rem;}
+#stamp {margin: .55rem 0 0; font-size: .9rem;}
+.forecast-head a {display: inline-block; color: white; margin-top: .85rem; text-underline-offset: .22em;}
+.wind-hours {border-color: var(--edge); padding: 1rem; background: #fff;}
+.wind-trend {background: #f4f8f7; border-color: var(--edge);}
+#wind-chart {max-width: none;}
+#days:not([hidden]) {display: grid;}
+#days {
+  list-style: none; margin: 1rem 0; padding: 0; gap: .85rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+#days li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto;
+  padding: 1rem 1rem 0; border: 1px solid var(--edge); border-radius: 1.1rem;
+  background: #fff; box-shadow: 0 2px 6px rgba(17,58,54,.05);
+}
+.forecast-date {grid-column: 1/-1; font-size: 1rem; color: var(--water); margin-bottom: .4rem;}
+.day-condition {display: flex; align-items: center; gap: .45rem; min-width: 0; font-weight: 700; font-size: 1.08rem; line-height: 1.2;}
+.day-condition svg {width: 3.5rem; height: 3.5rem; flex: none;}
+.day-condition > span {min-width: 0; overflow-wrap: anywhere;}
+.forecast-uv, .temp-low {display: block; color: var(--muted); font-size: .84rem; font-weight: 500; margin-top: .2rem;}
+.day-temp {text-align: right; padding-left: .4rem; line-height: 1.15;}
+.temp-high {font-size: clamp(1.95rem, 5vw, 2.4rem); font-weight: 720; letter-spacing: -.055em;}
+.temp-high small {font-size: .8rem; letter-spacing: 0; font-weight: 550; margin-right: .23rem;}
+.day-metrics {
+  grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1.35fr 1.2fr; margin: .8rem 0;
+  padding-top: .7rem; border-top: 1px solid var(--edge); font-variant-numeric: tabular-nums;
+}
+.day-metrics {align-self: start;}
+.image-credit {display: block; margin-top: .55rem; color: var(--muted);}
+.day-metrics > div + div {border-left: 1px solid var(--edge); padding-left: .65rem;}
+.day-metrics dt {font-size: .82rem; color: var(--muted);}
+.day-metrics dd {margin: .15rem 0 0; font-size: 1rem; font-weight: 680;}
+.day-metrics dd small {font-size: .76rem; font-weight: 500;}
+.day-metrics dd span {display: block; color: var(--muted); font-size: .8rem; font-weight: 500;}
+.lake-outlook {
+  grid-column: 1/-1; display: flex; align-items: center; gap: .75rem; font-size: .94rem;
+  margin: 0 -1rem; padding: .45rem 1rem; border-radius: 0 0 1.05rem 1.05rem;
+  background: #e8f2f6; color: #174e60; font-weight: 650;
+}
+.lake-outlook[data-kind="ski"] {background: #ddf3e9; color: #17573e;}
+.lake-outlook[hidden] {display: none;}
+.lake-outlook img {width: 5.5rem; height: auto; flex: none;}
+@media (max-width: 359px) {
+  .day-condition {font-size: 1rem; gap: .2rem;}
+  .day-metrics > div + div {padding-left: .4rem;}
+}

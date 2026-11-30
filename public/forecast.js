@@ -41,53 +41,78 @@ function display(data) {
     if (day < today) return;
     const row = document.createElement('li');
     const condition = conditions.get(d.weather_code[i]);
-    const labels = [dates.format(new Date(day+'T12:00:00Z')),condition?.[0] ?? 'Conditions unavailable',
-      'Low '+fmt(d.temperature_2m_min[i],'°')+' / High '+fmt(d.temperature_2m_max[i],'°'),
-      'Rain '+fmt(d.precipitation_probability_max[i],'%')+' · '+fmt(d.precipitation_sum[i],' mm')];
-    labels.forEach((text,index) => {
-      const cell = document.createElement(index ? 'span' : 'strong');
-      if (index === 1 && condition) {
-        cell.className = 'day-condition';
-        const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-        svg.setAttribute('viewBox','0 0 36 36');
-        svg.setAttribute('aria-hidden','true');
-        const use = document.createElementNS(svg.namespaceURI,'use');
-        const uv = d.uv_index_max?.[i];
-        const sunny = ['sun','fair','partly'].includes(condition[1]);
-        const shades = sunny && Number.isFinite(uv) && uv >= 6;
-        use.setAttribute('href','#wx-'+condition[1]+(shades ? '-shades' : ''));
-        svg.append(use);
-        cell.append(svg);
-      }
-      if (index === 1 && Number.isFinite(d.uv_index_max?.[i]) && d.uv_index_max[i] >= 0) {
-        const caption = document.createElement('span');
-        const uvLabel = document.createElement('small');
-        uvLabel.className = 'forecast-uv';
-        uvLabel.textContent = 'Peak UV '+d.uv_index_max[i].toLocaleString('en-AU',{maximumFractionDigits:2});
-        caption.append(text,uvLabel);
-        cell.append(caption);
-      } else {
-        cell.append(text);
-      }
-      row.append(cell);
-    });
-    const wind = document.createElement('div');
-    wind.className='wind-line';
-    const speed = d.wind_speed_10m_max?.[i], gust = d.wind_gusts_10m_max?.[i];
+    const date = document.createElement('strong');
+    date.className = 'forecast-date';
+    date.textContent = dates.format(new Date(day+'T12:00:00Z'));
+    const cell = document.createElement('div');
+    cell.className = 'day-condition';
+    const uv = d.uv_index_max?.[i];
+    if (condition) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 36 36');
+      svg.setAttribute('aria-hidden','true');
+      const use = document.createElementNS(svg.namespaceURI,'use');
+      const sunny = ['sun','fair','partly'].includes(condition[1]);
+      const shades = sunny && Number.isFinite(uv) && uv >= 6;
+      use.setAttribute('href','#wx-'+condition[1]+(shades ? '-shades' : ''));
+      svg.append(use);
+      cell.append(svg);
+    }
+    const caption = document.createElement('span');
+    caption.textContent = condition?.[0] ?? 'Conditions unavailable';
+    if (Number.isFinite(uv) && uv >= 0) {
+      const peak = document.createElement('small');
+      peak.className = 'forecast-uv';
+      peak.textContent = 'Peak UV '+uv.toLocaleString('en-AU',{maximumFractionDigits:2});
+      caption.append(peak);
+    }
+    cell.append(caption);
+    const temperature = document.createElement('div');
+    temperature.className = 'day-temp';
+    const high = document.createElement('strong');
+    high.className = 'temp-high';
+    const highLabel = document.createElement('small');
+    highLabel.textContent = 'High';
+    high.append(highLabel,' '+fmt(d.temperature_2m_max[i],'°'));
+    const low = document.createElement('span');
+    low.className = 'temp-low';
+    low.textContent = 'Low '+fmt(d.temperature_2m_min[i],'°');
+    temperature.append(high,low);
+
+    const metrics = document.createElement('dl');
+    metrics.className = 'day-metrics';
+    const speed = d.wind_speed_10m_max?.[i];
     const direction = windDirection(d.wind_direction_10m_dominant?.[i]);
-    const summary = document.createElement('b');
-    summary.textContent = speed===0 ? 'Wind calm' : direction==='—' ? 'Wind' : 'Wind from '+direction;
-    wind.append(summary);
-    for (const text of ['Max '+fmt(speed,' km/h'), 'Gusts '+fmt(gust,' km/h')]) {
-      const span = document.createElement('span');
-      span.textContent=text;
-      wind.append(span);
+    const windFrom = speed === 0 ? 'Calm' : direction === '—' ? '' : 'From '+direction;
+    const readings = [
+      ['Rain',fmt(d.precipitation_probability_max[i],'%'),'',fmt(d.precipitation_sum[i],' mm')],
+      ['Max wind',fmt(speed,''),'km/h',windFrom],
+      ['Gusts',fmt(d.wind_gusts_10m_max?.[i],''),'km/h','']
+    ];
+    for (const [label,value,unit,note] of readings) {
+      const group = document.createElement('div');
+      const term = document.createElement('dt');
+      term.textContent = label;
+      const reading = document.createElement('dd');
+      reading.textContent = value;
+      if (unit && value !== '—') {
+        const units = document.createElement('small');
+        units.textContent = ' '+unit;
+        reading.append(units);
+      }
+      if (note) {
+        const detail = document.createElement('span');
+        detail.textContent = note;
+        reading.append(detail);
+      }
+      group.append(term,reading);
+      metrics.append(group);
     }
     const lake = document.createElement('div');
     lake.className = 'lake-outlook';
     lake.dataset.index = i;
     lake.hidden = true;
-    row.append(wind, lake);
+    row.append(date, cell, temperature, metrics, lake);
     rows.push(row);
   });
   list.replaceChildren(...rows);list.hidden=!rows.length;
@@ -127,6 +152,7 @@ function updateLakeOutlook() {
     if (!outlook) continue;
     const image = document.createElement('img');
     image.alt = '';
+    cell.dataset.kind = outlook.kind;
     const ski = outlook.kind === 'ski';
     image.src = ski ? './ski-boat.svg' : './choppy-water.svg';
     let text = 'Chop possible at peak wind';
