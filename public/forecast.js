@@ -1,6 +1,6 @@
 import {drawWindTrend} from './wind-trend.js?v=windtrend1';
 import {parkData} from './park-data.js';
-import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook} from './forecast-source.js?v=lakewind1';
+import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook} from './forecast-source.js?v=sunnies1';
 
 const conditions = new Map([
   [0,['Clear','sun']],[1,['Mostly clear','fair']],[2,['Partly cloudy','partly']],[3,['Overcast','overcast']],
@@ -52,11 +52,23 @@ function display(data) {
         svg.setAttribute('viewBox','0 0 36 36');
         svg.setAttribute('aria-hidden','true');
         const use = document.createElementNS(svg.namespaceURI,'use');
-        use.setAttribute('href','#wx-'+condition[1]);
+        const uv = d.uv_index_max?.[i];
+        const sunny = ['sun','fair','partly'].includes(condition[1]);
+        const shades = sunny && Number.isFinite(uv) && uv >= 6;
+        use.setAttribute('href','#wx-'+condition[1]+(shades ? '-shades' : ''));
         svg.append(use);
         cell.append(svg);
       }
-      cell.append(text);
+      if (index === 1 && Number.isFinite(d.uv_index_max?.[i]) && d.uv_index_max[i] >= 0) {
+        const caption = document.createElement('span');
+        const uvLabel = document.createElement('small');
+        uvLabel.className = 'forecast-uv';
+        uvLabel.textContent = 'Peak UV '+d.uv_index_max[i].toLocaleString('en-AU',{maximumFractionDigits:2});
+        caption.append(text,uvLabel);
+        cell.append(caption);
+      } else {
+        cell.append(text);
+      }
       row.append(cell);
     });
     const wind = document.createElement('div');

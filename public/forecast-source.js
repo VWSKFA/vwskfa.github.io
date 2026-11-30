@@ -16,7 +16,7 @@ export function hasWindForecast(daily) {
 export const outlookUrl = new URL('https://api.open-meteo.com/v1/forecast');
 outlookUrl.search = new URLSearchParams({
   latitude: '-36.555', longitude: '145.100', timezone: zone,
-  daily: [...fields, ...windFields, 'sunrise', 'sunset'].join(','), wind_speed_unit: 'kmh', forecast_days: '7'
+  daily: [...fields, ...windFields, 'sunrise', 'sunset', 'uv_index_max'].join(','), wind_speed_unit: 'kmh', forecast_days: '7'
 });
 export function usable(daily) {
   return Array.isArray(daily?.time) && daily.time.length === 7 &&
