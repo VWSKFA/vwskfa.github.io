@@ -89,3 +89,14 @@ export function skiOutlook(hours,sunlight,now) {
   const start=windows[first][0], end=windows[last][1];
   return {windows,window:{start,end,active:start===now,speed:hours[first].speed,gust:hours[first].gust}};
 }
+
+// A calm window can coexist with a higher daily maximum. Prefer the window
+// when it can be timed. The daily maximum alone cannot say when chop occurs.
+export function dailyLakeOutlook(maxWind, sun, hours, now) {
+  if (!sun || now >= sun[1]) return null;
+  const daylight = skiPeriod(maxWind, now, Infinity, sun);
+  if (daylight) return {kind:'ski', allDay:true};
+  const {window} = skiOutlook(hours, [sun], now);
+  if (window) return {kind:'ski', window};
+  return Number.isFinite(maxWind) && maxWind >= 10 ? {kind:'chop'} : null;
+}

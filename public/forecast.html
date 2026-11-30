@@ -24,6 +24,7 @@ li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:cen
 #wind-chart:focus-visible{outline:2px solid #146991}.wind-trend .chart-help{display:block;color:#405c75;font-size:.75rem}.wind-trend output{font-size:.85rem;font-variant-numeric:tabular-nums}
 .forecast-symbols{position:absolute;pointer-events:none}
 .day-condition{display:flex;align-items:center;gap:.4rem;min-width:0}.day-condition svg{width:1.85rem;height:1.85rem;flex:none}
+.lake-outlook{grid-column:1/-1;display:flex;align-items:center;gap:.55rem;font-weight:600;color:#225971;font-size:.94rem}.lake-outlook[hidden]{display:none}.lake-outlook img{width:3rem;height:1.5rem;flex:none}
 </style>
 <svg class="forecast-symbols" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -61,5 +62,5 @@ li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:cen
 <p><a href="https://wind.willyweather.com.au/vic/goulburn/waranga.html">Waranga wind forecast on WillyWeather</a></p>
 <small>Daily model forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Rain chance is the highest hourly probability for each day. Wind direction is the prevailing direction the wind comes from. Wind and gust speeds are daily maxima at 10 m.</small>
 </main>
-<script type="module" src="./forecast.js?v=conditions1"></script>
+<script type="module" src="./forecast.js?v=lakewind1"></script>
 </html>

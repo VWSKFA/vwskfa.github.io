@@ -1,6 +1,6 @@
 import {drawWindTrend} from './wind-trend.js?v=windtrend1';
 import {parkData} from './park-data.js';
-import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, skiPeriod, skiOutlook} from './forecast-source.js?v=skicard1';
+import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook} from './forecast-source.js?v=lakewind1';
 
 const conditions = new Map([
   [0,['Clear','sun']],[1,['Mostly clear','fair']],[2,['Partly cloudy','partly']],[3,['Overcast','overcast']],
@@ -65,22 +65,24 @@ function display(data) {
     const direction = windDirection(d.wind_direction_10m_dominant?.[i]);
     const summary = document.createElement('b');
     summary.textContent = speed===0 ? 'Wind calm' : direction==='—' ? 'Wind' : 'Wind from '+direction;
-    if (skiPeriod(speed,Date.now()/1000,Infinity,sunlight[i])) {
-      wind.append(skiMark(),document.createTextNode('Daylight'));
-    }
     wind.append(summary);
     for (const text of ['Max '+fmt(speed,' km/h'), 'Gusts '+fmt(gust,' km/h')]) {
       const span = document.createElement('span');
       span.textContent=text;
       wind.append(span);
     }
-    row.append(wind);
+    const lake = document.createElement('div');
+    lake.className = 'lake-outlook';
+    lake.dataset.index = i;
+    lake.hidden = true;
+    row.append(wind, lake);
     rows.push(row);
   });
   list.replaceChildren(...rows);list.hidden=!rows.length;
   if (rows.length) {
     document.getElementById('stamp').textContent='Forecast retrieved '+time.format(new Date(data.retrieved))+' · Melbourne time';
   }
+  updateLakeOutlook();
   if (hourlyForecast) displayHourly(hourlyForecast);
   return rows.length;
 }
@@ -100,6 +102,33 @@ async function load() {
 const hourLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',timeZoneName:'short'});
 const windowLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',minute:'2-digit'});
 const clockLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,hour:'numeric',minute:'2-digit'});
+function updateLakeOutlook() {
+  if (!dailyForecast) return;
+  const now = Date.now()/1000;
+  const age = forecast => (now - Date.parse(forecast?.retrieved)/1000);
+  const fresh = forecast => age(forecast) >= 0 && age(forecast) < 6*3600;
+  const hours = fresh(hourlyForecast) ? windHours(hourlyForecast.hourly, now) : [];
+  for (const cell of document.querySelectorAll('#days .lake-outlook')) {
+    const i = Number(cell.dataset.index);
+    const outlook = fresh(dailyForecast) && dailyLakeOutlook(dailyForecast.daily.wind_speed_10m_max?.[i], sunlight[i], hours, now);
+    cell.hidden = !outlook;
+    if (!outlook) continue;
+    const image = document.createElement('img');
+    image.alt = '';
+    const ski = outlook.kind === 'ski';
+    image.src = ski ? './ski-boat.svg' : './choppy-water.svg';
+    let text = 'Chop possible at peak wind';
+    if (ski) {
+      text = 'Ski forecast · light winds in daylight';
+      if (outlook.window) {
+        const w = outlook.window;
+        const end = clockLabel.format(w.end*1000);
+        text = w.active ? 'Ski window now · until '+end : 'Ski window · '+clockLabel.format(w.start*1000)+'–'+end;
+      }
+    }
+    cell.replaceChildren(image,document.createTextNode(text));
+  }
+}
 function displayHourly(data) {
   const now=Math.floor(Date.now()/1000);
   const hours=windHours(data.hourly,now);
@@ -114,6 +143,7 @@ function displayHourly(data) {
   }
   const summary=document.getElementById('ski-window');
   hourlyForecast=data;
+  updateLakeOutlook();
   drawWindTrend(hours,now);
   document.getElementById('wind-trend').hidden=false;
   const {windows,window:next}=skiOutlook(hours,sunlight,now);
