@@ -3,13 +3,13 @@ import {parkData} from './park-data.js';
 import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, skiPeriod, skiOutlook} from './forecast-source.js?v=skicard1';
 
 const conditions = new Map([
-  [0,'Clear'],[1,'Mostly clear'],[2,'Partly cloudy'],[3,'Overcast'],
-  [45,'Fog'],[48,'Rime fog'],[51,'Light drizzle'],[53,'Drizzle'],[55,'Heavy drizzle'],
-  [56,'Freezing drizzle'],[57,'Freezing drizzle'],[61,'Light rain'],[63,'Rain'],[65,'Heavy rain'],
-  [66,'Freezing rain'],[67,'Freezing rain'],[71,'Light snow'],[73,'Snow'],[75,'Heavy snow'],
-  [77,'Snow grains'],[80,'Light showers'],[81,'Showers'],[82,'Heavy showers'],
-  [85,'Snow showers'],[86,'Heavy snow showers'],[95,'Thunderstorms'],
-  [96,'Thunderstorms with hail'],[99,'Thunderstorms with hail']
+  [0,['Clear','sun']],[1,['Mostly clear','fair']],[2,['Partly cloudy','partly']],[3,['Overcast','overcast']],
+  [45,['Fog','fog']],[48,['Rime fog','fog']],[51,['Light drizzle','drizzle']],[53,['Drizzle','drizzle']],[55,['Heavy drizzle','drizzle']],
+  [56,['Freezing drizzle','ice']],[57,['Freezing drizzle','ice']],[61,['Light rain','rain']],[63,['Rain','rain']],[65,['Heavy rain','rain']],
+  [66,['Freezing rain','ice']],[67,['Freezing rain','ice']],[71,['Light snow','snow']],[73,['Snow','snow']],[75,['Heavy snow','snow']],
+  [77,['Snow grains','snow']],[80,['Light showers','rain']],[81,['Showers','rain']],[82,['Heavy showers','rain']],
+  [85,['Snow showers','snow']],[86,['Heavy snow showers','snow']],[95,['Thunderstorms','storm']],
+  [96,['Thunderstorms with hail','storm']],[99,['Thunderstorms with hail','storm']]
 ]);
 const fmt = (value, unit) => Number.isFinite(value) ? value.toLocaleString('en-AU',{maximumFractionDigits:1}) + unit : '—';
 const dates = new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
@@ -40,12 +40,24 @@ function display(data) {
   d.time.forEach((day,i) => {
     if (day < today) return;
     const row = document.createElement('li');
-    const labels = [dates.format(new Date(day+'T12:00:00Z')),conditions.get(d.weather_code[i]) ?? 'Conditions unavailable',
+    const condition = conditions.get(d.weather_code[i]);
+    const labels = [dates.format(new Date(day+'T12:00:00Z')),condition?.[0] ?? 'Conditions unavailable',
       'Low '+fmt(d.temperature_2m_min[i],'°')+' / High '+fmt(d.temperature_2m_max[i],'°'),
       'Rain '+fmt(d.precipitation_probability_max[i],'%')+' · '+fmt(d.precipitation_sum[i],' mm')];
     labels.forEach((text,index) => {
       const cell = document.createElement(index ? 'span' : 'strong');
-      cell.textContent=text;row.append(cell);
+      if (index === 1 && condition) {
+        cell.className = 'day-condition';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 36 36');
+        svg.setAttribute('aria-hidden','true');
+        const use = document.createElementNS(svg.namespaceURI,'use');
+        use.setAttribute('href','#wx-'+condition[1]);
+        svg.append(use);
+        cell.append(svg);
+      }
+      cell.append(text);
+      row.append(cell);
     });
     const wind = document.createElement('div');
     wind.className='wind-line';

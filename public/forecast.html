@@ -22,7 +22,25 @@ li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:cen
 #wind-chart path{fill:none;stroke-width:2;stroke-linejoin:round}#wind-chart path.speed{stroke:#146991}#wind-chart circle.speed{fill:#146991}
 #wind-chart path.gust{stroke:#965012}#wind-chart circle.gust{fill:#965012}#wind-chart .cursor{stroke:#274761;stroke-dasharray:2 2}
 #wind-chart:focus-visible{outline:2px solid #146991}.wind-trend .chart-help{display:block;color:#405c75;font-size:.75rem}.wind-trend output{font-size:.85rem;font-variant-numeric:tabular-nums}
+.forecast-symbols{position:absolute;pointer-events:none}
+.day-condition{display:flex;align-items:center;gap:.4rem;min-width:0}.day-condition svg{width:1.85rem;height:1.85rem;flex:none}
 </style>
+<svg class="forecast-symbols" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="wx-sun"><circle cx="18" cy="18" r="7" fill="#ffca44" stroke="#b46c08" stroke-width="1.6"/><path d="M18 3v4m0 22v4M3 18h4m22 0h4M7.4 7.4l3 3m15.2 15.2 3 3m0-21.2-3 3m-15.2 15.2-3 3" stroke="#cf8310" stroke-width="2.5" stroke-linecap="round"/></g>
+    <path id="wx-cloud-shape" d="M8 24a5.5 5.5 0 0 1-1-10.9 8 8 0 0 1 15-2.4A6.8 6.8 0 1 1 26 24Z" stroke="#476078" stroke-width="1.6" stroke-linejoin="round"/>
+    <g id="wx-fair"><use href="#wx-sun" transform="translate(1 -1) scale(.8)"/><use href="#wx-cloud-shape" transform="translate(13 13) scale(.65)" fill="#e8f1f7"/></g>
+    <g id="wx-partly"><use href="#wx-sun" transform="translate(0 -1) scale(.78)"/><use href="#wx-cloud-shape" transform="translate(7 8) scale(.86)" fill="#d6e6f2"/></g>
+    <g id="wx-overcast"><use href="#wx-cloud-shape" transform="translate(8 0) scale(.8)" fill="#b7c8d9"/><use href="#wx-cloud-shape" transform="translate(0 5) scale(.92)" fill="#d6e2ed"/></g>
+    <g id="wx-fog"><use href="#wx-cloud-shape" fill="#d4dfe6"/><path d="M6 27h23M10 31h15" stroke="#788a99" stroke-width="2.3" stroke-linecap="round"/></g>
+    <g id="wx-wet-cloud"><use href="#wx-cloud-shape" transform="translate(1 -2)" fill="#bfcede"/></g>
+    <g id="wx-drizzle"><use href="#wx-wet-cloud"/><path d="M11 26h.2m7 2h.2m7-2h.2" stroke="#2487b0" stroke-width="3" stroke-linecap="round"/></g>
+    <g id="wx-rain"><use href="#wx-wet-cloud"/><path d="m11 25-2 5m10-5-2 5m10-5-2 5" stroke="#187daa" stroke-width="2.5" stroke-linecap="round"/></g>
+    <g id="wx-ice"><use href="#wx-wet-cloud"/><path d="m10 25-2 5m14-5-2 5" stroke="#2487b0" stroke-width="2.4" stroke-linecap="round"/><path d="m14 26 2 2-2 2-2-2zm12 2 2 2-2 2-2-2z" fill="#6899b7"/></g>
+    <g id="wx-snow"><use href="#wx-wet-cloud"/><path d="M11 24v8m-3.5-6 7 4m-7 0 7-4M23 24v8m-3.5-6 7 4m-7 0 7-4" stroke="#4582a3" stroke-width="1.6" stroke-linecap="round"/></g>
+    <g id="wx-storm"><use href="#wx-cloud-shape" transform="translate(1 -2)" fill="#92a5ba"/><path d="m18 18-5 9h5l-2 7 10-13h-6l3-3z" fill="#ffc449" stroke="#956004" stroke-linejoin="round"/></g>
+  </defs>
+</svg>
 <main>
 <nav><a href="./index.html">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
 <h1>Waranga Basin · 7-day forecast</h1>
@@ -43,5 +61,5 @@ li{display:grid;grid-template-columns:1.25fr 1.15fr 1.35fr 1.5fr;align-items:cen
 <p><a href="https://wind.willyweather.com.au/vic/goulburn/waranga.html">Waranga wind forecast on WillyWeather</a></p>
 <small>Daily model forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Rain chance is the highest hourly probability for each day. Wind direction is the prevailing direction the wind comes from. Wind and gust speeds are daily maxima at 10 m.</small>
 </main>
-<script type="module" src="./forecast.js?v=windtrend1"></script>
+<script type="module" src="./forecast.js?v=conditions1"></script>
 </html>
