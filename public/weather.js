@@ -306,7 +306,32 @@ async function loadDailyStorage() {
   updateStorageButton();
 }
 
-refresh(); setInterval(refresh,5*60*1000);
+let refreshing = false;
+let refreshAgain = false;
+async function refreshVisibleReadings() {
+  if (document.hidden) return;
+  if (refreshing) {
+    refreshAgain = true;
+    return;
+  }
+  refreshing = true;
+  try {
+    do {
+      refreshAgain = false;
+      await refresh();
+    } while (refreshAgain && !document.hidden);
+  } finally {
+    refreshing = false;
+  }
+}
+
+document.addEventListener('visibilitychange', refreshVisibleReadings);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) refreshVisibleReadings();
+});
+window.addEventListener('online', refreshVisibleReadings);
+refreshVisibleReadings();
+setInterval(refreshVisibleReadings, 5 * 60 * 1000);
 
 // iOS Safari decides whether a real page scroll also minimizes its toolbar.
 if (navigator.standalone === false && /Version\/.*Safari\//.test(navigator.userAgent) &&
