@@ -1,54 +1,136 @@
+// Run with Node, playwright-core and a URL serving public/get/.
 const {chromium, devices} = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const assert = require('node:assert/strict');
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_PATH});
-  try {
-    for (const [width,height,chrome] of [[320,460,false],[375,550,false],[393,658,false],[390,640,true],[667,320,false]]) {
-      const phone = devices['iPhone 13'];
-      const p = await browser.newPage({...phone,viewport:{width,height},reducedMotion:'reduce',
-        userAgent:chrome ? phone.userAgent.replace('Version/', 'CriOS/') : phone.userAgent});
-      await p.goto(process.argv[2]);
-      await p.locator('#save > summary').click();
-      await p.locator('#toolbar-cue').waitFor();
-      const expectedSide = chrome ? 'top' : 'bottom';
-      assert.equal(await p.locator('body').getAttribute('data-toolbar'),expectedSide);
-      async function fits() {
-        const box = await p.evaluate(()=>({height:innerHeight,width:innerWidth,
-          pageHeight:document.documentElement.scrollHeight,pageWidth:document.documentElement.scrollWidth,
-          arrow:document.querySelector('.toolbar-arrow').getBoundingClientRect().toJSON(),
-          side:document.body.dataset.toolbar}));
-        assert.ok(box.pageHeight<=box.height+1 && box.pageWidth<=box.width+1,JSON.stringify(box));
-        if (box.side === 'bottom' && box.width < box.height) {
-          // Share is centred at x=341 in Jamie's 588-pixel portrait screenshot.
-          const shareX = box.width * 341 / 588;
-          assert.ok(Math.abs(box.arrow.x + box.arrow.width / 2 - shareX) < 3, JSON.stringify(box));
-        }
-        assert.ok(box.side==='top' ? box.arrow.top<30 : box.height-box.arrow.bottom<30,JSON.stringify(box));
+  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome'});
+  const url = process.argv[2];
+  const iphone = devices['iPhone 13'].userAgent;
+  const android = devices['Pixel 7'].userAgent;
+  const desktop = devices['Desktop Chrome'].userAgent;
+  const weather = new URL('/', url).href;
+  async function open(ua, standalone = '', width = 320) {
+    const page = await browser.newPage({userAgent: ua, viewport: {width, height: 550}, isMobile: true});
+    await page.addInitScript(flag => {
+      if (flag === 'apple') Object.defineProperty(navigator, 'standalone', {value: true});
+      if (flag === 'display') {
+        const original = window.matchMedia.bind(window);
+        window.matchMedia = query => query === '(display-mode: standalone)' ? {matches:true} : original(query);
       }
-      await fits();
-      await p.locator('#flip-cue').click();
-      await fits();
-      assert.equal(await p.locator('#example-caption').innerText(),'Tap the toolbar Share icon');
-      await p.locator('#example-next').click();
-      assert.equal(await p.locator('#example-caption').innerText(),'Tap View More if needed');
-      assert.equal(await p.locator('.screen-row:visible .tap-target').innerText(),'View More');
-      assert.match(await p.locator('#iphone ol').innerText(), /View More/);
-      await fits();
-      await p.locator('#example-next').click();
-      assert.equal(await p.locator('#example-caption').innerText(),'Choose Add to Home Screen');
-      await p.locator('#example-next').click();
-      assert.equal(await p.locator('#example-caption').innerText(),'Tap Add');
-      await p.locator('#find-demo').click();
-      assert.match(await p.locator('#example-caption').innerText(), /Swipe down/);
-      await p.locator('#example-next').click();
-      assert.match(await p.locator('#example-caption').innerText(), /Search Park Weather/);
-      await fits();
-      await p.locator('#save > summary').click();
-      await p.locator('#toolbar-cue').waitFor({state:'hidden'});
-      assert.ok(await p.getByRole('link',{name:'View weather now'}).isVisible());
-      console.log('Phone guide fits',width,height,expectedSide);
-      await p.close();
+      // Simulate prompt availability deterministically, including when Chrome delays the event.
+      window.addEventListener('beforeinstallprompt', event => {
+        if (event.isTrusted) event.stopImmediatePropagation();
+      });
+    }, standalone);
+    await page.goto(url);
+    return page;
+  }
+  async function guide(page, device) {
+    for (const name of ['safari','crios','android','desktop']) {
+      assert.equal(await page.locator('#'+name).isVisible(), name === device, name);
     }
-  } finally {await browser.close();}
-})().catch(err=>{console.error(err.message);process.exitCode=1;});
+    assert.equal(await page.locator('#find').isVisible(), ['android','safari','crios'].includes(device));
+    assert.equal(await page.getByRole('link',{name:'View weather now'}).evaluate(el => el.href), weather);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('body *')].every(el =>
+      !el.getClientRects().length || !el.textContent.trim() || parseFloat(getComputedStyle(el).fontSize) >= 22)));
+  }
+  async function prompt(page, outcome) {
+    return page.evaluate(result => {
+      const event = new Event('beforeinstallprompt', {cancelable: true});
+      event.prompt = () => { window.calls = (window.calls || 0) + 1; return Promise.resolve(); };
+      event.userChoice = Promise.resolve({outcome:result});
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, outcome);
+  }
+  try {
+    for (const width of [320, 390, 667]) {
+      const page = await open(iphone, '', width);
+      await guide(page, 'safari');
+      assert.equal(await page.locator('#safari li').count(), 3);
+      assert.match(await page.locator('#safari').innerText(), /bottom edge[\s\S]+View More/);
+      assert.ok(await page.locator('#safari svg').isVisible());
+      assert.ok(await page.locator('#banner').isHidden());
+      await page.close();
+    }
+    const iosChrome = await open(iphone.replace('Version/', 'CriOS/'));
+    await guide(iosChrome, 'crios');
+    assert.match(await iosChrome.locator('#crios').innerText(), /top right, next to the address bar/);
+    await iosChrome.close();
+
+    const chrome = await open(android);
+    await guide(chrome, 'android');
+    assert.ok(await chrome.locator('#manual').isVisible());
+    for (const result of ['dismissed','accepted']) {
+      assert.ok(await prompt(chrome, result));
+      assert.ok(await chrome.locator('#manual').isHidden());
+      await chrome.getByRole('button', {name:'Add to Home Screen'}).click();
+      assert.ok(await chrome.locator('#install').isHidden());
+      if (result === 'dismissed') assert.ok(await chrome.locator('#manual').isVisible());
+    }
+    assert.equal(await chrome.evaluate(() => window.calls), 2);
+    await guide(chrome, null);
+    await chrome.reload();
+    await prompt(chrome, 'dismissed');
+    await chrome.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+    await guide(chrome, null);
+    await chrome.close();
+
+    for (const [ua, device, label] of [[iphone,'safari','Open in Safari'], [android,'android','Open in browser']]) {
+      for (const marker of ['[FBAN/FB4A]', 'MessengerForiOS', 'Instagram 300', 'Line/16', 'Gmail/6']) {
+        const page = await open(ua+' '+marker);
+        await guide(page, device);
+        assert.ok(await page.locator('#banner').isVisible());
+        assert.equal(await page.locator('#open-in').innerText(), label);
+        assert.equal(await prompt(page, 'accepted'), false);
+        await page.getByRole('button', {name:'OK', exact:true}).click();
+        await page.reload();
+        assert.ok(await page.locator('#banner').isHidden());
+        await guide(page, device);
+        await page.close();
+      }
+    }
+    for (const flag of ['apple','display']) {
+      const saved = await open(iphone+' Messenger', flag);
+      await guide(saved, null);
+      assert.equal(await saved.locator('button:visible, a:visible').count(), 1);
+      assert.ok(await saved.locator('#banner').isHidden());
+      await saved.close();
+    }
+    for (const ua of [desktop, android.replace(/Chrome\/[^ ]+/, 'Firefox/130')]) {
+      const pc = await open(ua);
+      await guide(pc, 'desktop');
+      assert.ok(await pc.locator('#desktop img').evaluate(el => el.complete && el.naturalWidth > 0));
+      const scope = await pc.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+      assert.equal(scope, weather);
+      const session = await pc.context().newCDPSession(pc);
+      const manifest = await session.send('Page.getAppManifest');
+      assert.deepEqual(manifest.errors, []);
+      const app = JSON.parse(manifest.data);
+      assert.equal(new URL(app.start_url, manifest.url).href, weather);
+      assert.equal(app.display, 'standalone');
+      await pc.close();
+    }
+    // Isolated Playwright pages are incognito, where Chrome disables installation.
+    const profile = await chromium.launchPersistentContext('', {
+      executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+      userAgent: android
+    });
+    try {
+      const page = await profile.newPage();
+      await page.goto(url);
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      const session = await profile.newCDPSession(page);
+      const eligibility = await session.send('Page.getInstallabilityErrors');
+      assert.deepEqual(eligibility.installabilityErrors, []);
+      await page.reload();
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      assert.ok(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)));
+      await profile.setOffline(true);
+      await page.reload();
+      assert.match(await page.locator('body').innerText(), /You’re offline/);
+    } finally { await profile.close(); }
+    console.log('Passed guide routing, small-screen text and width, QR, install states, dismissals, standalone and Chromium installability checks.');
+  } finally { await browser.close(); }
+})().catch(error => {console.error(error); process.exitCode = 1;});

@@ -2,6 +2,7 @@ const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const [pageUrl, setupBase, setupFixture]=process.argv.slice(2);
 const setup=new URL('/get/',setupBase).href;
+const memberLink='https://vwskfa.github.io/get/';
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome'});
  try {
@@ -22,12 +23,16 @@ const setup=new URL('/get/',setupBase).href;
   const style=await share.evaluate(el=>({underline:getComputedStyle(el).textDecorationLine,bg:getComputedStyle(el).backgroundColor,width:el.getBoundingClientRect().width}));
   await share.click();await page.getByRole('button',{name:'Send link'}).waitFor({timeout:4000});
   await page.getByRole('button',{name:'Send link'}).click();
-  assert.equal(await page.evaluate(()=>window.sent),setup);
+  assert.equal(await page.evaluate(()=>window.sent),memberLink);
   await page.getByRole('button',{name:'Copy link'}).click();
-  assert.equal(await page.evaluate(()=>window.copied),setup);
+  assert.equal(await page.evaluate(()=>window.copied),memberLink);
   assert.ok(await page.locator('[data-open-setup] img').isVisible());
   assert.ok(style.underline.includes('underline') && style.bg==='rgba(0, 0, 0, 0)' && style.width<195,JSON.stringify(style));
-  await page.goto(setup,{waitUntil:'commit'});await page.waitForURL(new URL('/',setup).href);
+  await page.goto(setup);
+  const weather=page.getByRole('link',{name:'View weather now'});
+  assert.ok(await weather.isVisible());
+  assert.equal(await weather.evaluate(el=>el.href),new URL('/',setup).href);
+  assert.ok(await page.locator('#phone').isHidden());
   console.log('Installed footer, QR, canonical shared URL and saved launch passed',setup);
  } finally {await browser.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1});
