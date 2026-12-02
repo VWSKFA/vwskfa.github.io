@@ -9,7 +9,7 @@
   <title>Park Weather VWSKFA</title>
   <link rel="apple-touch-icon" sizes="180x180" href="../icons/vwskfa-wakeboard-180.png">
   <link rel="manifest" href="../park-weather.webmanifest?v=searchname1">
-  <script src="./setup.js?v=1"></script>
+  <script src="./setup.js?v=2"></script>
   <style>
     * { box-sizing: border-box }
     [hidden] { display: none !important }
@@ -35,7 +35,11 @@
     aside button { background: #332900 }
     #find { margin: 1em 0; border-left: .22em solid #2e6780; padding-left: .7em }
     #find p { margin: .25em 0 0 }
-    #desktop img { display: block; width: min(200px, 100%); height: auto; image-rendering: pixelated; margin: .6em auto 1em }
+    main > section { margin-top: 1em }
+    #sharing button { margin-top: .5em }
+    #share-url { width: 100%; font: inherit }
+    #share-status:empty { margin: 0 }
+    #desktop img, #sharing img { display: block; width: min(200px, 100%); height: auto; image-rendering: pixelated; margin: .6em auto 1em }
   </style>
 </head>
 <body>
@@ -45,6 +49,16 @@
   </aside>
   <main>
     <header><h1>Park Weather</h1><p>Sapling Point · VWSKFA</p></header>
+    <a class="button" href="../">View weather now</a>
+    <section id="sharing" aria-labelledby="share-title" hidden>
+      <h2 id="share-title">Share Park Weather</h2>
+      <p>Ask the other person to point their phone’s camera at this code, then tap the link.</p>
+      <img src="./share-qr.png" width="160" height="160" alt="QR code for the Park Weather setup page">
+      <button type="button" id="send-link" hidden>Send link</button>
+      <button type="button" id="copy-link">Copy link</button>
+      <p id="share-status" role="status"></p>
+      <input id="share-url" aria-label="Link to Park Weather setup" readonly hidden>
+    </section>
     <section id="phone" hidden>
       <h2 tabindex="-1" id="save-title">Save Park Weather to your phone</h2>
       <div id="android" hidden>
@@ -75,7 +89,6 @@
       <h2>Find it later</h2>
       <p><span id="search-tip"></span> Search for <strong>Park Weather</strong> and tap the wakeboard icon.</p>
     </section>
-    <a class="button" href="../">View weather now</a>
   </main>
 </body>
 </html>

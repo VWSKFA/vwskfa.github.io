@@ -9,6 +9,8 @@
   const device = ios && embedded ? 'safari' : android && embedded ? 'android'
     : iosChrome ? 'crios' : iosSafari ? 'safari' : chromeAndroid ? 'android' : 'desktop';
   const mode = matchMedia('(display-mode: standalone)');
+  const shareRequested = new URLSearchParams(location.search).get('share') === '1';
+  const memberUrl = new URL('./', location.href).href;
   const dismissalKey = 'park-weather-open-browser-' + (ios ? 'ios' : 'android');
   const el = id => document.getElementById(id);
   let dismissed = false;
@@ -19,11 +21,14 @@
   function render() {
     if (!el('search-tip')) return;
     const saved = installed || mode.matches || navigator.standalone === true;
-    const phone = !saved && device !== 'desktop';
+    const sharing = saved || shareRequested;
+    const phone = !sharing && device !== 'desktop';
+    el('sharing').hidden = !sharing;
+    el('send-link').hidden = typeof navigator.share !== 'function';
     el('banner').hidden = !phone || !embedded || dismissed;
     el('open-in').textContent = ios ? 'Open in Safari' : 'Open in browser';
     el('phone').hidden = !phone;
-    el('desktop').hidden = saved || device !== 'desktop';
+    el('desktop').hidden = sharing || device !== 'desktop';
     for (const name of ['android', 'safari', 'crios']) el(name).hidden = !phone || name !== device;
     el('install').hidden = !phone || !installEvent;
     el('manual').hidden = Boolean(installEvent);
@@ -32,7 +37,7 @@
   }
 
   window.addEventListener('beforeinstallprompt', event => {
-    if (device !== 'android' || embedded || mode.matches || installed) return;
+    if (device !== 'android' || embedded || mode.matches || installed || shareRequested) return;
     event.preventDefault();
     installEvent = event;
     render();
@@ -45,6 +50,28 @@
   window.addEventListener('pageshow', render);
   mode.addEventListener?.('change', render);
   document.addEventListener('DOMContentLoaded', () => {
+    el('send-link').addEventListener('click', async () => {
+      el('share-status').textContent = '';
+      try {
+        await navigator.share({title: 'Park Weather', url: memberUrl});
+      } catch (error) {
+        if (error.name !== 'AbortError') el('share-status').textContent = 'Tap Copy link to share.';
+      }
+    });
+    el('copy-link').addEventListener('click', async () => {
+      const field = el('share-url');
+      try {
+        await navigator.clipboard.writeText(memberUrl);
+        field.hidden = true;
+        el('share-status').textContent = 'Link copied. Paste it into a message.';
+      } catch {
+        field.value = memberUrl;
+        field.hidden = false;
+        field.focus();
+        field.select();
+        el('share-status').textContent = 'Select Copy to copy this link.';
+      }
+    });
     el('dismiss').addEventListener('click', () => {
       dismissed = true;
       try { localStorage.setItem(dismissalKey, '1'); } catch {}

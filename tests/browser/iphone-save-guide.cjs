@@ -31,6 +31,10 @@ const assert = require('node:assert/strict');
     }
     assert.equal(await page.locator('#find').isVisible(), ['android','safari','crios'].includes(device));
     assert.equal(await page.getByRole('link',{name:'View weather now'}).evaluate(el => el.href), weather);
+    const weatherButton = page.getByRole('link',{name:'View weather now'});
+    assert.ok(await weatherButton.evaluate(el => [...document.querySelectorAll('main > section')]
+      .filter(section => !section.hidden).every(section =>
+        el.getBoundingClientRect().bottom <= section.getBoundingClientRect().top)));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.ok(await page.evaluate(() => [...document.querySelectorAll('body *')].every(el =>
       !el.getClientRects().length || !el.textContent.trim() || parseFloat(getComputedStyle(el).fontSize) >= 22)));
@@ -94,7 +98,9 @@ const assert = require('node:assert/strict');
     for (const flag of ['apple','display']) {
       const saved = await open(iphone+' Messenger', flag);
       await guide(saved, null);
-      assert.equal(await saved.locator('button:visible, a:visible').count(), 1);
+      await saved.locator('#sharing img').evaluate(img => img.decode());
+      assert.ok(await saved.locator('#sharing img').isVisible());
+      assert.ok(await saved.getByRole('button',{name:'Copy link'}).isVisible());
       assert.ok(await saved.locator('#banner').isHidden());
       await saved.close();
     }
