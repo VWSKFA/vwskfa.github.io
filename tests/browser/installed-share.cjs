@@ -1,4 +1,4 @@
-const {chromium}=require('playwright-core');
+const {chromium,devices}=require('playwright-core');
 const assert=require('node:assert/strict');
 const [pageUrl, setupBase, setupFixture]=process.argv.slice(2);
 const setup=new URL('/get/',setupBase).href;
@@ -31,13 +31,30 @@ const memberLink='https://vwskfa.github.io/get/';
   assert.equal(await page.evaluate(()=>window.copied),memberLink);
   await page.locator('#sharing img').evaluate(img=>img.decode());
   assert.ok(await page.locator('#sharing img').isVisible());
-  assert.equal(new URL(page.url()).searchParams.get('share'),'1');
+  assert.equal(page.url(),memberLink,'Copying the address bar must also give recipients the setup link');
+  const received=await page.evaluate(()=>window.sent);
+  await page.reload();
+  assert.ok(await page.locator('#sharing img').isVisible(),'Sender can refresh the share screen');
+  const recipient=await browser.newPage({...devices['iPhone 13']});
+  if(new URL(setup).hostname==='127.0.0.1') {
+   await recipient.route(memberLink+'**',async route=>{
+    const u=new URL(route.request().url());
+    await route.fulfill({response:await recipient.request.get(new URL(u.pathname+u.search,setup).href)});
+   });
+  }
+  await recipient.goto(received);
+  assert.ok(await recipient.locator('#safari').isVisible());
+  assert.ok(await recipient.locator('#sharing').isHidden());
+  const top=await recipient.getByRole('link',{name:'View weather now'}).boundingBox();
+  assert.ok(top.y + top.height <= (await recipient.locator('#phone').boundingBox()).y);
+  await recipient.close();
   assert.ok(style.underline.includes('underline') && style.bg==='rgba(0, 0, 0, 0)' && style.width<195,JSON.stringify(style));
   await page.goto(setup);
   const weather=page.getByRole('link',{name:'View weather now'});
   assert.ok(await weather.isVisible());
   assert.equal(await weather.evaluate(el=>el.href),new URL('/',setup).href);
   assert.ok(await page.locator('#phone').isHidden());
+  assert.ok(await page.locator('#sharing').isHidden());
   // Share from an ordinary browser also works when native sharing and clipboard access are unavailable.
   const limited=await browser.newPage({viewport:{width:320,height:568}});
   await limited.addInitScript(()=>{

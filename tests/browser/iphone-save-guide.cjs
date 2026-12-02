@@ -98,9 +98,8 @@ const assert = require('node:assert/strict');
     for (const flag of ['apple','display']) {
       const saved = await open(iphone+' Messenger', flag);
       await guide(saved, null);
-      await saved.locator('#sharing img').evaluate(img => img.decode());
-      assert.ok(await saved.locator('#sharing img').isVisible());
-      assert.ok(await saved.getByRole('button',{name:'Copy link'}).isVisible());
+      assert.ok(await saved.locator('#sharing').isHidden());
+      assert.ok(await saved.getByRole('button',{name:'Copy link'}).isHidden());
       assert.ok(await saved.locator('#banner').isHidden());
       await saved.close();
     }
