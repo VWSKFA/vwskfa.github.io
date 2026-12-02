@@ -10,10 +10,9 @@
     : iosChrome ? 'crios' : iosSafari ? 'safari' : chromeAndroid ? 'android' : 'desktop';
   const mode = matchMedia('(display-mode: standalone)');
   const memberUrl = new URL('./', location.href).href;
-  // Keep sender mode on this history entry. Sharing its address opens setup on another phone.
-  const fromShareButton = new URLSearchParams(location.search).get('share') === '1';
-  const shareRequested = fromShareButton || history.state?.parkShare === true;
-  if (fromShareButton) history.replaceState({parkShare: true}, '', memberUrl);
+  // Only the dashboard's Share action requests these tools. The address people copy is the guide.
+  const shareRequested = new URLSearchParams(location.search).get('share') === '1';
+  if (shareRequested) history.replaceState(null, '', memberUrl);
   const dismissalKey = 'park-weather-open-browser-' + (ios ? 'ios' : 'android');
   const el = id => document.getElementById(id);
   let dismissed = false;

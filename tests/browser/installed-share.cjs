@@ -34,7 +34,7 @@ const memberLink='https://vwskfa.github.io/get/';
   assert.equal(page.url(),memberLink,'Copying the address bar must also give recipients the setup link');
   const received=await page.evaluate(()=>window.sent);
   await page.reload();
-  assert.ok(await page.locator('#sharing img').isVisible(),'Sender can refresh the share screen');
+  assert.ok(await page.locator('#sharing').isHidden(),'Reopening the clean address clears the sharing tools');
   const recipient=await browser.newPage({...devices['iPhone 13']});
   if(new URL(setup).hostname==='127.0.0.1') {
    await recipient.route(memberLink+'**',async route=>{
