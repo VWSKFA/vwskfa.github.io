@@ -10,6 +10,7 @@ const register = 'https://sapling-point-register.cbwtnk7qx2.chatgpt.site/';
 async function verify(browser, width) {
   const page = await browser.newPage({viewport:{width,height:width===320?568:844},
     isMobile:true,hasTouch:true,serviceWorkers:'block',timezoneId:'Australia/Melbourne'});
+  let permission=false; const checks=[];
   const attempts = [], counts = [], errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(16000);
@@ -19,6 +20,11 @@ async function verify(browser, width) {
        /\/releases\/(download|assets)\//.test(url.pathname)){
       counts.push(url.pathname);
       return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*'}});
+    }
+    if(url.href===register+'weather-check'){
+      checks.push({method:request.method(),body:request.postData(),ref:request.headers().referer,cookie:request.headers().cookie});
+      if(permission==='offline')return route.abort();
+      return route.fulfill({headers:{'Access-Control-Allow-Origin':new URL(start).origin},json:{visible:permission}});
     }
     if([destination,register].some(target=>url.hostname===new URL(target).hostname)){
       attempts.push([request.method(),request.url(),request.headers().referer,request.isNavigationRequest()]);
@@ -45,6 +51,8 @@ async function verify(browser, width) {
     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
     await ready();
   }
+  const chip=page.locator('header .park-signin');
+  assert.equal(await chip.count(),0);assert.deepEqual(checks,[]);
   const target = page.locator(width===320 ? '.park-head h1' : '.park-head .basin-mark');
   const box = await target.boundingBox();
   assert.ok(box);
@@ -73,16 +81,46 @@ async function verify(browser, width) {
   console.log(width,'single portal navigation without a token or referrer');
   await page.goto(start,{waitUntil:'domcontentloaded'});
   await ready();
-  const subtitle=page.locator('.park-head .subtitle');
-  const label=await subtitle.boundingBox();assert.ok(label);
+  const map=page.locator('.park-hero img.map');
+  const label=await map.boundingBox();assert.ok(label&&label.width>=60&&label.height>=60);
   const point={x:Math.round(label.x+label.width/2),y:Math.round(label.y+label.height/2)};
-  await subtitle.tap();await page.waitForTimeout(1050);
+  await map.tap();await page.waitForTimeout(1050);
   assert.equal(attempts.length,1);
   await touch('touchStart',[point]);await page.waitForTimeout(1150);await touch('touchEnd');
-  await page.waitForURL(register,{timeout:3000});
+  await page.waitForURL(u=>u.href.startsWith(register)&&/^#weather=[a-f0-9]{64}$/.test(u.hash),{timeout:3000});
+  const key=new URL(page.url()).hash.slice(9);
   assert.deepEqual(attempts[1],['GET',register,undefined,true]);assert.equal(attempts.length,2);
   assert.deepEqual(errors,[]);
-  console.log(width,'Sapling Point hold opens private register address, no referrer');
+  console.log(width,'lake photo hold opens private register address, no referrer');
+  await page.goto(start,{waitUntil:'domcontentloaded'});await ready();
+  await page.waitForTimeout(300);
+  assert.ok(checks.length>0);assert.equal(await chip.count(),0);
+  await page.context().addCookies([{name:'dummy',value:'test',url:register}]);
+  const recheck=()=>page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  permission=true;await recheck();await chip.waitFor();
+  const checkLayout=async()=>{
+    const [left,centre,right,ski]=await Promise.all(['header > div','header .park-signin','header a[href*="history"]','.ski-status'].map(sel=>page.locator(sel).boundingBox()));
+    assert.ok(left.x+left.width<centre.x&&centre.x+centre.width<right.x&&right.x+right.width<=page.viewportSize().width,JSON.stringify([left,centre,right]));
+    assert.ok(centre.height>=39&&centre.y+centre.height<=ski.y+1);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  };
+  await checkLayout();
+  if(!entry){
+    await page.locator('.park-head').screenshot({path:'../park-login/header'+width+'.png'});
+    if(width===390)for(const w of [320,360,365,375,414,430,768,390]){
+      await page.setViewportSize({width:w,height:844});await checkLayout();
+    }
+  }
+  assert.equal(await chip.innerText(),'Park sign-in');
+  assert.equal(await chip.getAttribute('href'),register);
+  for(const value of [false,'offline','true']){
+    permission=value;await recheck();await chip.waitFor({state:'detached'});
+    permission=true;await recheck();await chip.waitFor();
+  }
+  for(const check of checks)assert.deepEqual(check,{method:'POST',body:key,ref:undefined,cookie:undefined});
+  await chip.tap();await page.waitForURL(register,{timeout:3000});
+  assert.deepEqual(attempts[2],['GET',register,undefined,true]);assert.deepEqual(errors,[]);
+  console.log(width,'verified sign-in placement, revocation, errors, privacy, and tap');
   await page.close();
 }
 (async()=>{
