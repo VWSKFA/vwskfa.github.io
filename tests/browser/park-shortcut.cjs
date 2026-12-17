@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '../../public');
 const entry = process.argv[2];
 const destination = 'https://hn70bpxrsgj.sn.mynetname.net/arrive';
 
+const register = 'https://sapling-point-register.cbwtnk7qx2.chatgpt.site/';
 async function verify(browser, width) {
   const page = await browser.newPage({viewport:{width,height:width===320?568:844},
     isMobile:true,hasTouch:true,serviceWorkers:'block',timezoneId:'Australia/Melbourne'});
@@ -19,7 +20,7 @@ async function verify(browser, width) {
       counts.push(url.pathname);
       return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*'}});
     }
-    if(url.hostname===new URL(destination).hostname){
+    if([destination,register].some(target=>url.hostname===new URL(target).hostname)){
       attempts.push([request.method(),request.url(),request.headers().referer,request.isNavigationRequest()]);
       return route.fulfill({contentType:'text/html',body:'<title>Portal destination</title>'});
     }
@@ -70,6 +71,18 @@ async function verify(browser, width) {
   assert.deepEqual(attempts,[['GET',destination,undefined,true]]);
   assert.deepEqual(errors,[]);
   console.log(width,'single portal navigation without a token or referrer');
+  await page.goto(start,{waitUntil:'domcontentloaded'});
+  await ready();
+  const subtitle=page.locator('.park-head .subtitle');
+  const label=await subtitle.boundingBox();assert.ok(label);
+  const point={x:Math.round(label.x+label.width/2),y:Math.round(label.y+label.height/2)};
+  await subtitle.tap();await page.waitForTimeout(1050);
+  assert.equal(attempts.length,1);
+  await touch('touchStart',[point]);await page.waitForTimeout(1150);await touch('touchEnd');
+  await page.waitForURL(register,{timeout:3000});
+  assert.deepEqual(attempts[1],['GET',register,undefined,true]);assert.equal(attempts.length,2);
+  assert.deepEqual(errors,[]);
+  console.log(width,'Sapling Point hold opens private register address, no referrer');
   await page.close();
 }
 (async()=>{
