@@ -21,6 +21,7 @@ a{color:#155781;text-underline-offset:.18em}h1{margin:1rem 0 0;font-size:clamp(1
 .forecast-symbols{position:absolute;pointer-events:none}
 </style>
 <link rel="stylesheet" href="./forecast-cards.css?v=lakecards1">
+<link rel="stylesheet" href="./fire-ban.css?v=fireban1">
 <svg class="forecast-symbols" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <g id="wx-sun"><circle cx="18" cy="18" r="7" fill="#ffca44" stroke="#b46c08" stroke-width="1.6"/><path d="M18 3v4m0 22v4M3 18h4m22 0h4M7.4 7.4l3 3m15.2 15.2 3 3m0-21.2-3 3m-15.2 15.2-3 3" stroke="#cf8310" stroke-width="2.5" stroke-linecap="round"/></g>
@@ -41,7 +42,7 @@ a{color:#155781;text-underline-offset:.18em}h1{margin:1rem 0 0;font-size:clamp(1
   </defs>
 </svg>
 <main>
-<nav><a href="./index.html">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
+<nav><a href="./index.html?v=fireban1">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
 <header class="forecast-head"><h1><span>Waranga Basin</span>7-day forecast</h1>
 <p id="stamp" role="status">Loading forecast…</p>
 <a href="#days">Daily forecast ↓</a></header>
@@ -62,5 +63,5 @@ a{color:#155781;text-underline-offset:.18em}h1{margin:1rem 0 0;font-size:clamp(1
 <small>Daily model forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Rain chance is the highest hourly probability for each day. Wind direction is the prevailing direction the wind comes from. Wind and gust speeds are daily maxima at 10 m.</small>
 <small class="image-credit">Basin image: <a href="https://s2maps.eu/">EOX Sentinel-2 cloudless</a> · 2024 Copernicus imagery</small>
 </main>
-<script type="module" src="./forecast.js?v=lakecards1"></script>
+<script type="module" src="./forecast.js?v=fireban1"></script>
 </html>

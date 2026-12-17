@@ -1,0 +1,27 @@
+.fire-ban {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  border: 1px solid #e8a19c; color: #911617; background: #fff0eb;
+  border-radius: .65rem; padding: .2rem .55rem; font-size: .89rem;
+  line-height: 1.15; font-weight: 750; text-decoration: none; white-space: nowrap;
+}
+.fire-ban img {width: 1.6rem; height: 1.6rem; flex: none}
+.fire-ban:hover, .fire-ban:focus-visible {text-decoration: underline}
+.park-head > .fire-ban {display:flex; grid-column:1/-1; margin-top:.2rem}
+.fire-ban span {font-size:.8rem; font-weight:550; border-left:1px solid #da9993; padding-left:.45rem}
+.fire-ban::after {content:'›'; font-size:1.1rem}
+.forecast-date:has(.fire-ban) {display:flex; align-items:center; justify-content:space-between; gap:.3rem; flex-wrap:wrap}
+.forecast-date .fire-ban {font-size:.8rem; padding:.14rem .4rem; gap:.28rem}
+.forecast-date .fire-ban img {height:1.35rem;width:1.35rem}
+@media(max-width:360px),(max-height:660px) {
+  .park-head > .fire-ban {font-size:.8rem; padding:.1rem .25rem;gap:.28rem}
+  .park-head > .fire-ban img {width:1.32rem;height:1.32rem}
+  .fire-ban span {font-size:.73rem}
+}
+/* Keep both links inside the weather column on narrow handsets. */
+@media(max-width:360px) {
+  .park-overview .weather-stack .park-nav a {font-size:.72rem;padding-inline:.15rem}
+  .park-overview .weather-stack .park-nav {gap:.2rem}
+}
+@media(max-width:380px) and (max-height:570px) {
+  .park-head > .ski-status {margin-inline-end:3.9rem}
+}

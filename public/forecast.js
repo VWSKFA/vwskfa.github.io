@@ -1,3 +1,4 @@
+import {markBans} from './fire-ban.js?v=fireban1';
 import {drawWindTrend} from './wind-trend.js?v=windtrend1';
 import {parkData} from './park-data.js';
 import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook} from './forecast-source.js?v=sunnies1';
@@ -43,6 +44,7 @@ function display(data) {
     const condition = conditions.get(d.weather_code[i]);
     const date = document.createElement('strong');
     date.className = 'forecast-date';
+    date.dataset.date = day;
     date.textContent = dates.format(new Date(day+'T12:00:00Z'));
     const cell = document.createElement('div');
     cell.className = 'day-condition';
@@ -119,6 +121,7 @@ function display(data) {
   if (rows.length) {
     document.getElementById('stamp').textContent='Forecast retrieved '+time.format(new Date(data.retrieved))+' · Melbourne time';
   }
+  markBans();
   updateLakeOutlook();
   if (hourlyForecast) displayHourly(hourlyForecast);
   return rows.length;
