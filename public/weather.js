@@ -111,7 +111,7 @@ function openTrend(key) {
       const positions={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:last};
       if(Object.hasOwn(positions,event.key)){event.preventDefault();select(positions[event.key]);}
     };
-    select(last);
+    select(item.initialIndex ?? last);
     el('range').textContent=points[0][0]+' to '+points.at(-1)[0]+' · Range '+fmt(low,item.unit)+' to '+fmt(high,item.unit);
   } else el('range').textContent='No readings available.';
   if(!el('trend').open) el('trend').showModal();
@@ -170,14 +170,30 @@ async function loadWeather(){
       }
       btn.append(a,b);btn.onclick=()=>openTrend(key);buttons.push(btn);
     }
-    const modelDay=local(c.time,{year:'numeric',month:'2-digit',day:'2-digit'});
-    const dayIndex=weather.daily?.time?.findIndex(t=>num(t)&&local(t,{year:'numeric',month:'2-digit',day:'2-digit'})===modelDay);
+    const dayFormat=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'});
+    const modelDay=dayFormat.format(c.time*1000);
+    const sameDay=t=>num(t)&&dayFormat.format(t*1000)===modelDay;
+    const dayIndex=weather.daily?.time?.findIndex(sameDay);
     const peak=weather.daily?.uv_index_max?.[dayIndex];
-    const peakTile=document.createElement('div');
-    peakTile.className='metric';
+    const hours=h.time.flatMap((t,k)=>sameDay(t)?[[stamp(t),h.uv_index?.[k]]]:[]);
+    const highest=Math.max(...hours.map(([,value])=>value).filter(num));
+    series.set('peakUV',{label:'Peak UV forecast',unit:'',values:hours,
+      period:modelDay+' · Hourly UV forecast · Melbourne time',
+      initialIndex:hours.findIndex(([,value])=>value===highest)});
+    const peakTile=document.createElement('button');
+    peakTile.type='button';
+    peakTile.className='metric weather-trend';
+    peakTile.disabled=!num(highest);
+    peakTile.onclick=()=>openTrend('peakUV');
     const peakLabel=document.createElement('span'), peakValue=document.createElement('b');
     peakLabel.textContent='Peak UV forecast';
     peakValue.textContent=fmt(peak,'');
+    if(!peakTile.disabled){
+      const link=document.createElement('span');
+      link.className='trend-link';
+      link.textContent='Trend';
+      peakValue.appendChild(link);
+    }
     peakTile.append(peakLabel,peakValue);
     el('metrics').replaceChildren(...buttons,peakTile);
     const j=h.time.indexOf(h.time[i]-10800), end=h.pressure_msl?.[i], start=h.pressure_msl?.[j];
