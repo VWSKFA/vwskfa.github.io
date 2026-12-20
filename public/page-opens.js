@@ -14,11 +14,70 @@ async function reportOpen(id) {
   }
 }
 
+// Each public browser uses one random ID per Melbourne date. No fingerprint,
+// account ID, display marker or sign-in URL is included in the report.
+const calendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const storageKey = 'park-weather-browser-day-v1';
+
+async function browserDay(day) {
+  function getOrCreate() {
+    const value = localStorage.getItem(storageKey);
+    if (value?.startsWith(day + '|') && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value.slice(11))) {
+      return value.slice(11);
+    }
+    const random = crypto.randomUUID();
+    localStorage.setItem(storageKey, day + '|' + random);
+    return localStorage.getItem(storageKey) === day + '|' + random ? random : null;
+  }
+  try {
+    if (navigator.locks) return await navigator.locks.request(storageKey, getOrCreate);
+    return getOrCreate();
+  } catch { return null; }
+}
+
+// Observe the existing permission check. A missing permission is inconclusive.
+// Capture the outcome only. Do not send the register marker to the counter.
+function displayConfirmed() {
+  const visible = () => !!document.querySelector('.park-head header .park-signin');
+  if (visible()) return true;
+  try {
+    if (!localStorage.getItem('park-signin-display-v1') || !navigator.onLine) return false;
+  } catch { return false; }
+  return new Promise(resolve => {
+    const observer = new MutationObserver(() => { if (visible()) finish(); });
+    const timeout = setTimeout(finish, 6200);
+    function finish() {
+      observer.disconnect();
+      clearTimeout(timeout);
+      window.removeEventListener('pagehide', finish);
+      document.removeEventListener('visibilitychange', finish);
+      resolve(visible());
+    }
+    observer.observe(document.querySelector('.park-head header') || document.body, {childList:true});
+    window.addEventListener('pagehide', finish);
+    document.addEventListener('visibilitychange', finish);
+    if (visible()) finish();
+  });
+}
+
+async function opening() {
+  const id = crypto.randomUUID();
+  let payload = id;
+  try {
+    const day = calendar.format(Date.now());
+    const [browser, recognised] = await Promise.all([browserDay(day), displayConfirmed()]);
+    if (browser) payload = [id,day,browser,Number(recognised)].join('|');
+  } catch { /* Count this open without guessing whether it is a repeat. */ }
+  return reportOpen(payload);
+}
+
 if (location.hostname === 'vwskfa.github.io') {
   let open = false;
   function syncVisibility() {
     const visible = document.visibilityState === 'visible';
-    if (visible && !open) void reportOpen(crypto.randomUUID());
+    if (visible && !open) void opening();
     open = visible;
   }
   document.addEventListener('visibilitychange', syncVisibility);
