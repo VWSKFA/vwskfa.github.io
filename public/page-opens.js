@@ -73,15 +73,32 @@ async function opening() {
   return reportOpen(payload);
 }
 
-if (location.hostname === 'vwskfa.github.io') {
-  let open = false;
+function automatedVisit(agent) {
+  // Match known crawlers and link previews, without excluding normal in-app browsers.
+  return /bot\b|bot[-_]|googlebot|bingbot|crawler|spider|slurp|headlesschrome|facebookexternalhit|facebookcatalog|whatsapp\/|skypeuripreview|google-inspectiontool|googleother|google-read-aloud|mediapartners-google|adsbot-google|bingpreview|applebot|slack-imgproxy|discordbot|linkedinbot|meta-external|previewbot|pinterestbot|bytespider|lighthouse|pingdom|uptimerobot|wget\/|curl\//i.test(agent);
+}
+
+if (location.hostname === 'vwskfa.github.io' && !automatedVisit(navigator.userAgent)) {
+  // Count only a continuous three seconds in the foreground.
+  let timer = null, counted = false;
+  function leave() {
+    clearTimeout(timer);
+    timer = null;
+    counted = false;
+  }
   function syncVisibility() {
-    const visible = document.visibilityState === 'visible';
-    if (visible && !open) void opening();
-    open = visible;
+    if (document.visibilityState !== 'visible' || document.prerendering) return leave();
+    if (counted || timer !== null) return;
+    timer = setTimeout(() => {
+      timer = null;
+      if (document.visibilityState !== 'visible' || document.prerendering) return;
+      counted = true;
+      void opening();
+    }, 3000);
   }
   document.addEventListener('visibilitychange', syncVisibility);
-  window.addEventListener('pagehide', () => { open = false; });
+  document.addEventListener('prerenderingchange', syncVisibility);
+  window.addEventListener('pagehide', leave);
   window.addEventListener('pageshow', syncVisibility);
   syncVisibility();
 }

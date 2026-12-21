@@ -8,7 +8,7 @@ const destination = 'https://hn70bpxrsgj.sn.mynetname.net/arrive';
 
 const register = 'https://sapling-point-register.cbwtnk7qx2.chatgpt.site/';
 async function verify(browser, width) {
-  const page = await browser.newPage({viewport:{width,height:width===320?568:844},
+  const page = await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',viewport:{width,height:width===320?568:844},
     isMobile:true,hasTouch:true,serviceWorkers:'block',timezoneId:'Australia/Melbourne'});
   let permission=false; const checks=[];
   const attempts = [], counts = [], errors = [];
@@ -69,6 +69,7 @@ async function verify(browser, width) {
   await page.waitForTimeout(1100);
   assert.deepEqual(attempts,[]);
   assert.equal(page.url(),start);
+  if(entry && new URL(entry).hostname==='vwskfa.github.io') await page.waitForTimeout(3250);
   assert.equal(counts.length>0,new URL(start).hostname==='vwskfa.github.io');
   assert.deepEqual(errors,[]);
   console.log(width,'normal taps, movement, cancellation, layout, weather and counts passed',counts.length);

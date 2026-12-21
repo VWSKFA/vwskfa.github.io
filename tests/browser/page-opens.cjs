@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '../../public');
 const receiver = 'https://vwskfa-page-opens.cbwtnk7qx2.chatgpt.site/open';
 
 async function test(browser, host) {
-  const page = await browser.newPage();
+  const page = await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'});
   const opens = [];
   const isPublic = host === 'vwskfa.github.io';
   await page.route('**/*', async route => {
@@ -29,10 +29,22 @@ async function test(browser, host) {
       document.dispatchEvent(new Event('visibilitychange'));
     },state);
   };
-  await page.clock.install();
+  await page.clock.install({time:100000});
+  await page.clock.pauseAt(101000);
   await page.goto('https://' + host + '/');
   const icon = page.locator('#ski-status img');
   await icon.evaluate(image => image.decode());
+  await page.clock.runFor(2999);
+  assert.equal(opens.length,0,'short view');
+  await show('hidden');
+  await page.clock.runFor(3001);
+  assert.equal(opens.length,0,'hidden page');
+  await show('visible');
+  async function qualify(n){
+    await page.clock.runFor(3000);
+    for(let i=0;isPublic && opens.length<n && i<35;i++)await page.waitForTimeout(30);
+  }
+  await qualify(1);
   assert.equal(opens.length, isPublic ? 1 : 0, 'initial open');
   await page.clock.fastForward(360000);
   await show('visible');
@@ -41,6 +53,7 @@ async function test(browser, host) {
   await page.clock.fastForward(60000);
   await show('visible');
   await icon.evaluate(image => image.decode().catch(() => {}));
+  await qualify(2);
   assert.equal(opens.length, isPublic ? 2 : 0, 'return from Messages to the same open tab');
   await show('visible');
   assert.equal(opens.length, isPublic ? 2 : 0, 'duplicate visible event');

@@ -7,7 +7,7 @@ const entry = process.argv[2], root = path.resolve(__dirname,'../../public');
 const midnight=1797685200;
 const uv=[11,0,0,0,0,0,0,0,.25,1.35,3.05,5,6.85,8.3,9.2,9.45,8.95,7.8,6.15,4.2,2.3,.6,0,0,0,12];
 async function check(browser,width){
-  const page=await browser.newPage({viewport:{width,height:width===320?568:844},isMobile:true,hasTouch:true,timezoneId:'UTC',serviceWorkers:'block'});
+  const page=await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',viewport:{width,height:width===320?568:844},isMobile:true,hasTouch:true,timezoneId:'UTC',serviceWorkers:'block'});
   page.setDefaultTimeout(13000);
   const errors=[],counts=[];
   let missing=false;
@@ -62,6 +62,7 @@ async function check(browser,width){
     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
     await tile.tap();await dialog.waitFor();
   }
+  if(entry && new URL(entry).hostname==='vwskfa.github.io') await page.waitForTimeout(3250);
   assert.equal(counts.length>0,!!entry&&new URL(entry).hostname==='vwskfa.github.io');
   assert.deepEqual(errors,[]);
   await page.close();

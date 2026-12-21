@@ -6,7 +6,7 @@ const script=fs.readFileSync('public/page-opens.js','utf8');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
  try{
-  const ctx=await browser.newContext({timezoneId:'UTC',serviceWorkers:'block'});
+  const ctx=await browser.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',timezoneId:'UTC',serviceWorkers:'block'});
   const posts=[];
   await ctx.route('**/*',async r=>{
    const url=r.request().url();
@@ -22,9 +22,10 @@ const script=fs.readFileSync('public/page-opens.js','utf8');
   });
   const open=async(page,time,action)=>{
     await page.goto(host+'/');
-    await page.clock.setFixedTime(new Date(time));
+    await page.clock.install({time:new Date(time)});
     if(action)await page.evaluate(action);
     await page.addScriptTag({type:'module',content:script});
+    await page.clock.fastForward(3001);
   };
   const wait=async n=>{for(let t=0;t<100&&posts.length<n;t++)await new Promise(r=>setTimeout(r,30));assert.equal(posts.length,n)};
   const a=await ctx.newPage(),b=await ctx.newPage(),before='2026-12-20T12:59:00Z',after='2026-12-20T13:01:00Z';
