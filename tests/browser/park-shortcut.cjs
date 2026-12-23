@@ -4,14 +4,19 @@ const path = require('node:path');
 const {chromium} = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const root = path.resolve(__dirname, '../../public');
 const entry = process.argv[2];
-const destination = 'https://hn70bpxrsgj.sn.mynetname.net/arrive';
-
+const privateEntry = !!entry && process.env.PARK_PRIVATE_ENTRY === entry;
+const destination = privateEntry ? process.env.PARK_PRIVATE_TARGET : undefined;
+if(privateEntry)assert.ok(destination&&new URL(destination).protocol==='https:');
+const publicSafety = script => assert.doesNotMatch(script, /mynetname|\/arrive|192\.168\.|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\./i);
+if(!entry)publicSafety(fs.readFileSync(path.join(root,'park-shortcut.js'),'utf8'));
 const register = 'https://sapling-point-register.cbwtnk7qx2.chatgpt.site/';
 async function verify(browser, width) {
   const page = await browser.newPage({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',viewport:{width,height:width===320?568:844},
     isMobile:true,hasTouch:true,serviceWorkers:'block',timezoneId:'Australia/Melbourne'});
   let permission=false; const checks=[];
   const attempts = [], counts = [], errors = [];
+  let script;
+  page.on('response',r=>{if(new URL(r.url()).pathname.endsWith('/park-shortcut.js'))script=r.text()});
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(16000);
   await page.route('**/*', route => {
@@ -26,7 +31,7 @@ async function verify(browser, width) {
       if(permission==='offline')return route.abort();
       return route.fulfill({headers:{'Access-Control-Allow-Origin':new URL(start).origin},json:{visible:permission}});
     }
-    if([destination,register].some(target=>url.hostname===new URL(target).hostname)){
+    if([destination,register].filter(Boolean).some(target=>url.hostname===new URL(target).hostname)){
       attempts.push([request.method(),request.url(),request.headers().referer,request.isNavigationRequest()]);
       return route.fulfill({contentType:'text/html',body:'<title>Portal destination</title>'});
     }
@@ -76,21 +81,36 @@ async function verify(browser, width) {
   await touch('touchStart',[{x,y}]);
   await page.waitForTimeout(1150);
   await touch('touchEnd');
+  if(!privateEntry){
+    assert.equal(page.url(),start);
+    assert.deepEqual(attempts,[]);
+    assert.ok(script);publicSafety(await script);
+    for(const sel of ['.park-head .basin-mark','.park-head h1','.park-head .subtitle']){
+      const area=await page.locator(sel).boundingBox();
+      if(!area)continue;
+      await touch('touchStart',[{x:Math.round(area.x+area.width/2),y:Math.round(area.y+area.height/2)}]);
+      await page.waitForTimeout(1150);await touch('touchEnd');
+      assert.equal(page.url(),start);assert.deepEqual(attempts,[]);
+    }
+    console.log(width,'public long presses stay on Weather without a local destination');
+  }else{
   await page.waitForURL(destination,{timeout:3000});
   assert.deepEqual(attempts,[['GET',destination,undefined,true]]);
   assert.deepEqual(errors,[]);
   console.log(width,'single portal navigation without a token or referrer');
   await page.goto(start,{waitUntil:'domcontentloaded'});
   await ready();
+  }
+  const offset=privateEntry?1:0;
   const map=page.locator('.park-hero img.map');
   const label=await map.boundingBox();assert.ok(label&&label.width>=60&&label.height>=60);
   const point={x:Math.round(label.x+label.width/2),y:Math.round(label.y+label.height/2)};
   await map.tap();await page.waitForTimeout(1050);
-  assert.equal(attempts.length,1);
+  assert.equal(attempts.length,offset);
   await touch('touchStart',[point]);await page.waitForTimeout(1150);await touch('touchEnd');
   await page.waitForURL(u=>u.href.startsWith(register)&&/^#weather=[a-f0-9]{64}$/.test(u.hash),{timeout:3000});
   const key=new URL(page.url()).hash.slice(9);
-  assert.deepEqual(attempts[1],['GET',register,undefined,true]);assert.equal(attempts.length,2);
+  assert.deepEqual(attempts[offset],['GET',register,undefined,true]);assert.equal(attempts.length,offset+1);
   assert.deepEqual(errors,[]);
   console.log(width,'lake photo hold opens private register address, no referrer');
   await page.goto(start,{waitUntil:'domcontentloaded'});await ready();
@@ -120,7 +140,7 @@ async function verify(browser, width) {
   }
   for(const check of checks)assert.deepEqual(check,{method:'POST',body:key,ref:undefined,cookie:undefined});
   await chip.tap();await page.waitForURL(register,{timeout:3000});
-  assert.deepEqual(attempts[2],['GET',register,undefined,true]);assert.deepEqual(errors,[]);
+  assert.deepEqual(attempts[offset+1],['GET',register,undefined,true]);assert.deepEqual(errors,[]);
   console.log(width,'verified sign-in placement, revocation, errors, privacy, and tap');
   await page.close();
 }

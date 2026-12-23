@@ -77,8 +77,8 @@ document.addEventListener('visibilitychange',()=>document.hidden?hide():verifyDi
 window.addEventListener('storage',event=>{if (!event.key || event.key===preference) {hide();verifyDisplay()}});
 verifyDisplay();
 
-// Navigation only. The park portal checks the browser and network on every request.
-const marks = document.querySelectorAll('.park-head header .basin-mark, .park-head header h1, .park-head header .subtitle, .park-hero img.map');
+// The public lake photo opens Register. The header has no local navigation.
+const marks = document.querySelectorAll('.park-hero img.map');
 let hold;
 
 function cancel() {
@@ -86,14 +86,12 @@ function cancel() {
   hold = undefined;
 }
 
-function openPortal(mark) {
+function openRegister() {
   cancel();
   if (document.hidden) return;
   const link = document.createElement('a');
-  if (mark.matches('img.map')) {
-    const key = marker(true);
-    link.href = key ? register+'#weather='+key : register;
-  } else link.href = 'https://hn70bpxrsgj.sn.mynetname.net/arrive';
+  const key = marker(true);
+  link.href = key ? register+'#weather='+key : register;
   link.rel = 'noreferrer';
   link.click();
 }
@@ -102,11 +100,11 @@ for (const mark of marks) {
   mark.style.webkitTouchCallout = 'none';
   mark.style.webkitUserSelect = 'none';
   mark.style.userSelect = 'none';
-  if(mark.matches('img.map')) mark.draggable = false;
+  mark.draggable = false;
   mark.addEventListener('contextmenu', event => event.preventDefault());
   mark.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
-    hold = {id:event.pointerId, x:event.clientX, y:event.clientY, timer:setTimeout(() => openPortal(mark),1000)};
+    hold = {id:event.pointerId, x:event.clientX, y:event.clientY, timer:setTimeout(openRegister,1000)};
   });
 }
 
