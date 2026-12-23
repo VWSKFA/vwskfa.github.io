@@ -16,25 +16,27 @@ function update() {
   const {window:next}=skiOutlook(hours,sun,now);
   if (!(age>=0 && age<6*3600) || !hours.some(h=>Number.isFinite(h.speed)) || !sun.some(Boolean)) {
     card.dataset.state='unknown';
-    title.textContent='Wind forecast unavailable';
-    detail.textContent='See hourly wind and gusts';
+    title.textContent='Wind unavailable';
+    detail.textContent='Hourly forecast';
     return;
   }
   if (!next) {
     card.dataset.state='none';
-    title.textContent='Daylight wind forecast';
-    detail.textContent='No daylight wind at or below 15 km/h in the forecast';
+    title.textContent='Daylight wind';
+    detail.textContent='No window ≤15 km/h';
     return;
   }
-  const end=clock.format(next.end*1000);
+  const compact=s=>s.replace(':00','').replace(/(\d)\s+([ap]m)/,'$1$2');
+  const end=compact(clock.format(next.end*1000));
   card.dataset.state=next.active?'now':'next';
   const both=waterSport(next.speed)==='both';
   const image=card.querySelector('img');
   image.src=both?'./ski-wake.svg?v=wind15':'./wake-only.svg?v=wind15';
   image.alt=both?'Slalom and wakeboarding':'Wakeboarding';
-  title.textContent=(next.active?'Now':dayTime.format(next.start*1000))+' – '+end;
-  const gust=Number.isFinite(next.gust)?'gusts '+next.gust+' km/h':'gusts unavailable';
-  detail.textContent='Wind '+next.speed+' km/h · '+gust;
+  const start=next.active?'Now':compact(dayTime.format(next.start*1000));
+  title.textContent=(start.slice(-2)===end.slice(-2)?start.slice(0,-2):start)+'–'+end;
+  const gust=Number.isFinite(next.gust)?next.gust:'—';
+  detail.textContent='Wind '+next.speed+' · Gusts '+gust+' km/h';
 }
 
 async function refresh() {

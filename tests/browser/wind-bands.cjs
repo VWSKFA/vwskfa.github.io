@@ -30,9 +30,9 @@ const start=process.argv[2]||'https://preview.invalid/';
   if(expected){assert.match(await a.getAttribute('src'),new RegExp(expected));await a.evaluate(i=>i.decode());assert(await a.isVisible())}
   else assert(!await a.isVisible());
   if(expected){
-   assert.match(await p.locator('#ski-title').innerText(),/^Now – [0-9]+:[0-9]{2} [ap]m$/);
+   assert.match(await p.locator('#ski-title').innerText(),/^Now–[0-9]+(:[0-9]{2})?[ap]m$/);
    assert.equal(await a.getAttribute('alt'),speed<=10?'Slalom and wakeboarding':'Wakeboarding');
-   assert((await p.locator('#ski-detail').innerText()).startsWith('Wind '+speed+' km/h · gusts '));
+   assert((await p.locator('#ski-detail').innerText()).startsWith('Wind '+speed+' · Gusts '));
   }
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }

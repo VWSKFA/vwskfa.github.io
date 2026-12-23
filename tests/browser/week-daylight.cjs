@@ -22,23 +22,40 @@ input.windOutlook={retrieved:clock,hourly:model.hourly};
     if(live)return r.continue();
     const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);return fs.existsSync(file)?r.fulfill({path:file}):r.abort();
    });
-   await p.goto(new URL('forecast.html?v=windrow1',entry).href);
+   await p.goto(new URL('forecast.html?v=slimwind1',entry).href);
    const card=p.locator('#days li').filter({has:p.locator('[data-date="2026-12-28"]')});
    await card.waitFor();await card.scrollIntoViewIfNeeded();
    assert.match(await card.innerText(),/15.9/);
    const bands=card.locator('.daylight>div');
    assert.equal(await bands.count(),2);
-   assert.deepEqual(await bands.locator('span').evaluateAll(items=>items.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['Wakeboard 6:01 am – 7:00 am','Slalom + wakeboard 7:00 am – 8:40 pm']);
+   assert.deepEqual(await bands.locator('small').allInnerTexts(),['6:01–7am','7am–8:40pm']);
+   assert.deepEqual(await bands.locator('img').evaluateAll(a=>a.map(i=>i.alt)),['Wakeboarding','Slalom and wakeboarding']);
    assert.deepEqual(await bands.locator('img').evaluateAll(async a=>Promise.all(a.map(async i=>{await i.decode();return i.src.split('/').pop().split('?')[0]}))),['wake-only.svg','ski-wake.svg']);
    const sun=p.locator('#days li').filter({has:p.locator('[data-date="2026-12-27"]')});
    const trio=sun.locator('.daylight>div');
-   assert.deepEqual(await trio.locator('span').evaluateAll(a=>a.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['Wakeboard 7am – 10am','Slalom + wakeboard 10am – 3pm','Wakeboard 3pm – 5pm']);
+   assert.deepEqual(await trio.locator('small').allInnerTexts(),['7–10am','10am–3pm','3–5pm']);
+   assert.deepEqual(await trio.locator('img').evaluateAll(a=>a.map(i=>i.alt)),['Wakeboarding','Slalom and wakeboarding','Wakeboarding']);
    assert.deepEqual(await trio.locator('.wind-band').allTextContents(),['>10–15 km/h','≤10 km/h','>10–15 km/h']);
    assert.deepEqual(await bands.locator('.wind-band').allTextContents(),['>10–15 km/h','≤10 km/h']);
+   assert.deepEqual(await trio.locator('.wind-band').evaluateAll(a=>a.map(e=>e.innerText.trim().split(/\s+/)[0])),['>10–15','≤10','>10–15']);
    assert.equal(await trio.locator('.wind-band svg').count(),3);
-   assert(await trio.locator('span').evaluateAll(nodes=>nodes.every(el=>{const r=document.createRange();r.selectNodeContents(el.firstChild);return r.getClientRects().length<=(el.firstChild.data==='Wakeboard'?1:2)})),'activity labels must not split inside a word');
-   assert.equal(await trio.locator('.wind-band').evaluateAll(a=>new Set(a.map(x=>Math.round(x.getBoundingClientRect().top))).size),1);
    if(process.env.CAPTURE)await sun.screenshot({path:process.env.CAPTURE+'sun'+width+'.png'});
+   const chop=p.locator('.lake-outlook:visible:not(.daylight)').first();
+   await chop.locator('img').evaluate(i=>i.decode());
+   const limit=(await chop.boundingBox()).height;
+   for(const group of [trio,bands]){
+    const fit=await group.evaluateAll(nodes=>{
+     const bar=nodes[0].parentElement;
+     const centres=nodes.flatMap(n=>[...n.querySelectorAll('img,small,.wind-band')]).map(e=>{
+      const r=e.getBoundingClientRect();return r.top+r.height/2;
+     });
+     return {height:bar.clientHeight,overflow:bar.scrollWidth-bar.clientWidth,spread:Math.max(...centres)-Math.min(...centres)};
+    });
+    console.log('Daylight vs chop',width,fit,limit);
+    assert(fit.height<=limit+1&&fit.height<=44,'no taller than chop');
+    assert(fit.spread<2,'images, times and wind on one line');
+    assert(fit.overflow<=1,'all windows fit');
+   }
    const checkRow=async (locator,count)=>{
      const info=await locator.evaluate(el=>{
        const rect=el.getBoundingClientRect();

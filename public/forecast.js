@@ -168,25 +168,28 @@ function updateLakeOutlook() {
     cell.dataset.kind = outlook.kind;
     cell.classList.toggle('daylight',!!outlook.windows);
     if (outlook.windows) {
+      const count=outlook.windows.length;
+      cell.style.setProperty('--windows',count);
+      cell.classList.toggle('multi',count>1);
+      cell.classList.toggle('crowded',count>2);
       cell.replaceChildren(...outlook.windows.map(w=>{
         const row=document.createElement('div');
-        const icon=skiMark(w.speed);icon.alt='';
-        const label=document.createElement('span');
+        const icon=skiMark(w.speed);
         const both=waterSport(w.speed)==='both';
-        label.textContent=both?'Slalom + wakeboard':'Wakeboard';
         const times=document.createElement('small');
-        const clock=t=>{
-          const text=clockLabel.format(t*1000);
-          return outlook.windows.length>=3?text.replace(':00','').replace(/\s/g,''):text;
-        };
-        times.textContent=(w.active?'Now':clock(w.start))+' – '+clock(w.end);
+        const clock=t=>clockLabel.format(t*1000).replace(':00','').replace(/\s/g,'');
+        const end=clock(w.end),start=w.active?'Now':clock(w.start);
+        const sameHalf=start.slice(-2)===end.slice(-2);
+        times.textContent=(sameHalf?start.slice(0,-2):start)+'–'+end;
+        row.title=icon.alt+' · '+start+' – '+end+' · '+(both?'≤10':'>10–15')+' km/h';
         const band=document.createElement('div');
         band.className='wind-band';
         band.innerHTML=windSymbol;
         band.setAttribute('role','img');
         band.setAttribute('aria-label',both?'Wind up to 10 km/h':'Wind over 10 and up to 15 km/h');
-        band.append(both?'≤10 km/h':'>10–15 km/h');
-        label.append(times);row.append(icon,label,band);
+        const unit=document.createElement('i');unit.textContent=' km/h';
+        band.append(both?'≤10':'>10–15',unit);
+        row.append(icon,times,band);
         return row;
       }));
     } else {

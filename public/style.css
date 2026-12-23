@@ -584,3 +584,14 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
   .park-overview #metrics .metric {min-height:54px;padding-block:4px}
   .park-overview .basin p,.park-overview #change {margin:.2rem 0}
 }
+
+/* Keep the next daylight window on one line, including on a short phone. */
+.park-head #ski-status{display:flex;align-items:center;gap:clamp(3px,1vw,10px);padding:.25rem .4rem;white-space:nowrap;overflow-x:auto;line-height:1.25}
+#ski-status>span{display:flex;flex-flow:row nowrap;align-items:center;gap:clamp(5px,1.6vw,16px);margin:0}
+#ski-status img{width:auto;height:clamp(15px,5vw,23px)}
+#ski-title{font-size:clamp(.68rem,3.2vw,.98rem)}
+#ski-detail{font-size:clamp(.65rem,3vw,.88rem);margin:0}
+#ski-status::after{font-size:1rem}
+@media(max-width:380px) and (max-height:570px){
+ .park-overview .park-head>#ski-status{grid-area:2/1;margin:.1rem 0 0}
+}
