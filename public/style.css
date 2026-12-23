@@ -532,3 +532,55 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
 
 #storage .capacity-rise {color: #276548}
 #storage .capacity-fall {color: #984640}
+
+/* Portrait tablets keep the lake next to current weather and its actions.
+   Use full-width rows below, without distributing unused height between cards. */
+@media (min-width:701px) and (max-width:1100px) and (orientation:portrait) {
+  .park-overview {
+    display:flex;flex-direction:column;justify-content:flex-start;
+    gap:clamp(10px,1.2dvh,18px);padding:clamp(12px,1.75vw,20px);
+    padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));
+  }
+  .park-overview>* {flex:none;min-width:0}
+  .park-overview .park-hero {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:stretch;gap:clamp(12px,1.75vw,20px);
+  }
+  .park-overview .park-hero figure {grid-area:auto;align-self:stretch;position:relative}
+  .park-overview .park-hero img.map {
+    position:absolute;inset:0;height:100%;width:100%;max-height:none;object-fit:contain;
+  }
+  .park-overview .weather-stack {
+    display:flex;flex-direction:column;gap:12px;min-width:0;min-height:min(44vw,33dvh);
+  }
+  .park-overview .conditions-tile {
+    align-self:stretch;flex:1;display:flex;flex-direction:column;justify-content:center;
+    padding:clamp(14px,2.6vw,28px);gap:8px;
+  }
+  .park-overview .sky>div {display:block}
+  .park-overview .sky strong {font-size:clamp(2.5rem,6vw,4rem)}
+  .park-overview .sky {margin:.3rem 0}
+  .park-overview .park-nav {gap:10px;align-self:stretch}
+  .park-overview .park-nav a {
+    display:grid;place-items:center;min-height:46px;flex:1;background:#f7fcff;
+    font-size:1rem;padding:.4rem;
+  }
+  .park-overview #metrics {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+  .park-overview #metrics .metric {min-height:60px;padding:.45rem .65rem}
+  .park-overview #metrics .metric b {white-space:normal}
+  .park-overview #rain-total {margin-top:8px;min-height:40px}
+  .park-overview .weather-metrics,.park-overview .basin {padding:clamp(12px,1.65vw,18px)}
+  .park-overview .basin h2,.park-overview .basin #waterstamp {display:inline-block;margin:0 .5rem .4rem 0}
+  .park-overview .basin #storage,.park-overview .basin .radar-open {min-height:42px;margin:.25rem .45rem .25rem 0}
+  .park-overview .basin #storage {display:flex;width:100%}
+  .park-overview .basin p,.park-overview #change {margin:.35rem 0}
+  .park-overview footer {align-self:stretch}
+}
+@media (min-width:701px) and (max-width:1100px) and (orientation:portrait) and (max-height:1000px) {
+  .park-overview {gap:8px;padding-block:8px}
+  .park-overview .weather-stack {min-height:30dvh;gap:8px}
+  .park-overview .conditions-tile {padding:12px;gap:4px}
+  .park-overview .weather-metrics,.park-overview .basin {padding:10px 12px}
+  .park-overview #metrics .metric {min-height:54px;padding-block:4px}
+  .park-overview .basin p,.park-overview #change {margin:.2rem 0}
+}
