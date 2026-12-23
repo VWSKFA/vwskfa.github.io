@@ -1,7 +1,7 @@
 import {markBans} from './fire-ban.js?v=fireban1';
 import {drawWindTrend} from './wind-trend.js?v=wind15';
 import {parkData} from './park-data.js';
-import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook, waterSport} from './forecast-source.js?v=wind15';
+import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook, waterSport} from './forecast-source.js?v=daywind1';
 
 const conditions = new Map([
   [0,['Clear','sun']],[1,['Mostly clear','fair']],[2,['Partly cloudy','partly']],[3,['Overcast','overcast']],
@@ -158,28 +158,31 @@ function updateLakeOutlook() {
   const now = Date.now()/1000;
   const age = forecast => (now - Date.parse(forecast?.retrieved)/1000);
   const fresh = forecast => age(forecast) >= 0 && age(forecast) < 6*3600;
-  const hours = fresh(hourlyForecast) ? windHours(hourlyForecast.hourly, now) : [];
+  const hours = fresh(hourlyForecast) ? windHours(hourlyForecast.hourly, now, 7*24) : [];
   for (const cell of document.querySelectorAll('#days .lake-outlook')) {
     const i = Number(cell.dataset.index);
     const outlook = fresh(dailyForecast) && dailyLakeOutlook(dailyForecast.daily.wind_speed_10m_max?.[i], sunlight[i], hours, now);
     cell.hidden = !outlook;
     if (!outlook) continue;
-    const image = document.createElement('img');
-    image.alt = '';
     cell.dataset.kind = outlook.kind;
-    const ski = outlook.kind === 'ski',wake=outlook.kind==='wake';
-    image.src = ski ? './ski-wake.svg?v=wind15' : wake ? './wake-only.svg?v=wind15' : './choppy-water.svg';
-    let text = 'Chop possible at peak wind';
-    if (ski||wake) {
-      const sport=ski?'Slalom + wakeboard':'Wakeboard only';
-      text = sport+' · daylight';
-      if (outlook.window) {
-        const w = outlook.window;
-        const end = clockLabel.format(w.end*1000);
-        text = w.active ? sport+' now · until '+end : sport+' · '+clockLabel.format(w.start*1000)+'–'+end;
-      }
+    cell.classList.toggle('daylight',!!outlook.windows);
+    if (outlook.windows) {
+      cell.replaceChildren(...outlook.windows.map(w=>{
+        const row=document.createElement('div');
+        const icon=skiMark(w.speed);icon.alt='';
+        const label=document.createElement('span');
+        label.textContent=waterSport(w.speed)==='both'?'Slalom + wakeboard':'Wakeboard only';
+        const times=document.createElement('small');
+        times.textContent=(w.active?'Now':clockLabel.format(w.start*1000))+' – '+clockLabel.format(w.end*1000);
+        label.append(times);row.append(icon,label);
+        return row;
+      }));
+    } else {
+      const image=document.createElement('img');image.alt='';
+      const ski=outlook.kind==='ski',wake=outlook.kind==='wake';
+      image.src=ski?'./ski-wake.svg?v=wind15':wake?'./wake-only.svg?v=wind15':'./choppy-water.svg';
+      cell.replaceChildren(image,document.createTextNode(ski?'Slalom + wakeboard · daily estimate':wake?'Wakeboard · daily estimate':'Chop possible at peak wind'));
     }
-    cell.replaceChildren(image,document.createTextNode(text));
   }
 }
 function displayHourly(data) {

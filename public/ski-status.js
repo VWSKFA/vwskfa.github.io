@@ -1,6 +1,6 @@
 // The basin has a wind forecast. No on-water wind sensor is connected.
 import {parkData} from './park-data.js';
-import {waterSport,daylightPeriods,skiOutlook,windHours,zone} from './forecast-source.js?v=wind15';
+import {waterSport,daylightPeriods,skiOutlook,windHours,zone} from './forecast-source.js?v=daywind1';
 
 const card=document.getElementById('ski-status');
 const title=document.getElementById('ski-title'), detail=document.getElementById('ski-detail');
@@ -10,9 +10,9 @@ let hourly=null, daily=null;
 
 function update() {
   const now=Math.floor(Date.now()/1000);
-  const hours=windHours(hourly?.hourly,now);
+  const hours=windHours(hourly?.hourly,now,7*24);
   const sun=daylightPeriods(daily?.daily);
-  const age=now-Date.parse(hourly?.retrieved)/1000;
+  const age=(Date.now()-Date.parse(hourly?.retrieved))/1000;
   const {window:next}=skiOutlook(hours,sun,now);
   if (!(age>=0 && age<6*3600) || !hours.some(h=>Number.isFinite(h.speed)) || !sun.some(Boolean)) {
     card.dataset.state='unknown';

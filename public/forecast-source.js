@@ -29,9 +29,7 @@ export function usable(daily) {
 
 export const hourlyWindUrl = new URL(outlookUrl);
 hourlyWindUrl.searchParams.delete('daily');
-hourlyWindUrl.searchParams.delete('forecast_days');
 hourlyWindUrl.searchParams.set('hourly','wind_speed_10m,wind_gusts_10m,wind_direction_10m');
-hourlyWindUrl.searchParams.set('forecast_hours','48');
 hourlyWindUrl.searchParams.set('timeformat','unixtime');
 
 export function waterSport(speed) {
@@ -43,11 +41,12 @@ export function skiWind(speed) {
   return waterSport(speed) !== null;
 }
 
-export function windHours(hourly, now) {
+// Keep the interactive chart at 24 hours. The cards use the full model week.
+export function windHours(hourly, now, count=24) {
   const start = Math.floor(now/3600)*3600;
   if (!Array.isArray(hourly?.time)) return [];
   return hourly.time.flatMap((time,i)=>{
-    if (!Number.isFinite(time) || time<start || time>=start+86400) return [];
+    if (!Number.isFinite(time) || time<start || time>=start+count*3600) return [];
     return [{time,speed:hourly.wind_speed_10m?.[i] ?? null,gust:hourly.wind_gusts_10m?.[i] ?? null,
       direction:hourly.wind_direction_10m?.[i] ?? null}];
   });
@@ -87,22 +86,28 @@ export function skiOutlook(hours,sunlight,now) {
     const sun=sunlight.find(period=>period && period[0]<end && period[1]>h.time);
     return skiPeriod(h.speed,Math.max(h.time,now),end,sun);
   });
-  const first=windows.findIndex(Boolean);
-  if (first<0) return {windows,window:null};
-  let last=first;
-  while(windows[last+1] && waterSport(hours[last+1].speed)===waterSport(hours[first].speed) && windows[last+1][0]===windows[last][1]) last++;
-  const start=windows[first][0], end=windows[last][1];
-  return {windows,window:{start,end,active:start===now,speed:hours[first].speed,gust:hours[first].gust}};
+  // Keep separate windows when the activity changes, daylight ends, or
+  // an hour is missing. Preserve the hourly array for the 24-hour table.
+  const bands=[];
+  for (const [i,period] of windows.entries()) {
+    if (!period) continue;
+    const [start,end]=period;
+    const {speed,gust}=hours[i],last=bands.at(-1);
+    if (last && last.end===start && waterSport(last.speed)===waterSport(speed)) last.end=end;
+    else bands.push({start,end,active:start===now,speed,gust});
+  }
+  return {windows,window:bands[0]??null,bands};
 }
 
-// A calm window can coexist with a higher daily maximum. Prefer the window
-// when it can be timed. The daily maximum alone cannot say when chop occurs.
+// Clip to this Melbourne day's daylight before considering its daily peak.
+// A peak outside daylight must not mask skiing or wakeboarding.
 export function dailyLakeOutlook(maxWind, sun, hours, now) {
   if (!sun || now >= sun[1]) return null;
-  const daylight = skiPeriod(maxWind, now, Infinity, sun);
-  if (daylight && waterSport(maxWind)==='both') return {kind:'ski', allDay:true};
-  const {window} = skiOutlook(hours, [sun], now);
-  if (window) return {kind:waterSport(window.speed)==='both'?'ski':'wake', window};
-  if (daylight) return {kind:'wake',allDay:true};
+  const relevant=hours.filter(h=>h.time<sun[1] && h.time+3600>Math.max(now,sun[0]));
+  const {window,bands}=skiOutlook(relevant,[sun],now);
+  if (window) return {kind:waterSport(window.speed)==='both'?'ski':'wake',window,windows:bands};
+  // Only a daily summary is possible if the hourly forecast is unavailable.
+  // Never fill gaps between actual observations or invent start/end times.
+  if (!relevant.length && skiWind(maxWind)) return {kind:waterSport(maxWind)==='both'?'ski':'wake',allDay:true};
   return Number.isFinite(maxWind) && maxWind > 15 ? {kind:'chop'} : null;
 }
