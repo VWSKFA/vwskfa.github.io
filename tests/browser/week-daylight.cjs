@@ -9,7 +9,7 @@ input.windOutlook={retrieved:clock,hourly:model.hourly};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
  try{
-  for(const width of [320,768]){
+  for(const width of [320,390,768,1024]){
    const p=await browser.newPage({viewport:{width,height:920},isMobile:true,hasTouch:true,serviceWorkers:'block',timezoneId:'Australia/Melbourne'});
    p.setDefaultTimeout(9000);
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -22,14 +22,43 @@ input.windOutlook={retrieved:clock,hourly:model.hourly};
     if(live)return r.continue();
     const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);return fs.existsSync(file)?r.fulfill({path:file}):r.abort();
    });
-   await p.goto(new URL('forecast.html?v=daywind1',entry).href);
+   await p.goto(new URL('forecast.html?v=windrow1',entry).href);
    const card=p.locator('#days li').filter({has:p.locator('[data-date="2026-12-28"]')});
    await card.waitFor();await card.scrollIntoViewIfNeeded();
    assert.match(await card.innerText(),/15.9/);
    const bands=card.locator('.daylight>div');
    assert.equal(await bands.count(),2);
-   assert.deepEqual(await bands.evaluateAll(items=>items.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['Wakeboard only 6:01 am – 7:00 am','Slalom + wakeboard 7:00 am – 8:40 pm']);
+   assert.deepEqual(await bands.locator('span').evaluateAll(items=>items.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['Wakeboard 6:01 am – 7:00 am','Slalom + wakeboard 7:00 am – 8:40 pm']);
    assert.deepEqual(await bands.locator('img').evaluateAll(async a=>Promise.all(a.map(async i=>{await i.decode();return i.src.split('/').pop().split('?')[0]}))),['wake-only.svg','ski-wake.svg']);
+   const sun=p.locator('#days li').filter({has:p.locator('[data-date="2026-12-27"]')});
+   const trio=sun.locator('.daylight>div');
+   assert.deepEqual(await trio.locator('span').evaluateAll(a=>a.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['Wakeboard 7am – 10am','Slalom + wakeboard 10am – 3pm','Wakeboard 3pm – 5pm']);
+   assert.deepEqual(await trio.locator('.wind-band').allTextContents(),['>10–15 km/h','≤10 km/h','>10–15 km/h']);
+   assert.deepEqual(await bands.locator('.wind-band').allTextContents(),['>10–15 km/h','≤10 km/h']);
+   assert.equal(await trio.locator('.wind-band svg').count(),3);
+   assert(await trio.locator('span').evaluateAll(nodes=>nodes.every(el=>{const r=document.createRange();r.selectNodeContents(el.firstChild);return r.getClientRects().length<=(el.firstChild.data==='Wakeboard'?1:2)})),'activity labels must not split inside a word');
+   assert.equal(await trio.locator('.wind-band').evaluateAll(a=>new Set(a.map(x=>Math.round(x.getBoundingClientRect().top))).size),1);
+   if(process.env.CAPTURE)await sun.screenshot({path:process.env.CAPTURE+'sun'+width+'.png'});
+   const checkRow=async (locator,count)=>{
+     const info=await locator.evaluate(el=>{
+       const rect=el.getBoundingClientRect();
+       return [...el.children].map(c=>{
+         const r=c.getBoundingClientRect();
+         return [r.top,r.width,(r.left+r.width/2-rect.left)/rect.width,c.scrollWidth-c.clientWidth];
+       });
+     });
+     assert.equal(info.length,count);
+     info.forEach(([top,w,mid,over],i)=>{
+       assert(Math.abs(top-info[0][0])<1,'windows must sit side by side at '+width);
+       assert(Math.abs(w-info[0][1])<1&&Math.abs(mid-(i+.5)/count)<.02,'share the banner equally');
+       assert(over<=1,'no clipping at '+width);
+     });
+   };
+   await checkRow(sun.locator('.daylight'),3);
+   await checkRow(card.locator('.daylight'),2);
+   await sun.locator('.daylight').evaluate(el=>{el.replaceChildren(el.firstElementChild)});
+   await checkRow(sun.locator('.daylight'),1);
+   console.log('PASS',width,'27 Dec three chronological windows, 1/2/3 equal shares');
    assert.equal(await p.locator('#hourly-wind tr').count(),24);
    assert.equal(await p.locator('#days li').count(),7);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

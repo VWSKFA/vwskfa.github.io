@@ -29,6 +29,11 @@ const start=process.argv[2]||'https://preview.invalid/';
   console.log(speed,await a.evaluate(el=>[el.parentElement.dataset.state,el.parentElement.innerText,el.getBoundingClientRect().width,getComputedStyle(el).display]));
   if(expected){assert.match(await a.getAttribute('src'),new RegExp(expected));await a.evaluate(i=>i.decode());assert(await a.isVisible())}
   else assert(!await a.isVisible());
+  if(expected){
+   assert.match(await p.locator('#ski-title').innerText(),/^Now – [0-9]+:[0-9]{2} [ap]m$/);
+   assert.equal(await a.getAttribute('alt'),speed<=10?'Slalom and wakeboarding':'Wakeboarding');
+   assert((await p.locator('#ski-detail').innerText()).startsWith('Wind '+speed+' km/h · gusts '));
+  }
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  h.wind_speed_10m.splice(offsets,5,10,10.1,15,15.1,null);
@@ -36,7 +41,8 @@ const start=process.argv[2]||'https://preview.invalid/';
  await p.locator('#wind-detail summary').click();
  assert.equal(await p.locator('#wind-chart line.threshold').count(),2);
  const icons=await p.locator('#hourly-wind tr').evaluateAll(a=>a.slice(0,5).map(e=>e.querySelector('img')?.getAttribute('alt')||null));
- assert.deepEqual(icons,['Slalom and wakeboarding','Wakeboarding only','Wakeboarding only',null,null]);
+ assert.deepEqual(icons,['Slalom and wakeboarding','Wakeboarding','Wakeboarding',null,null]);
+ assert.doesNotMatch(await p.locator('body').innerText(),/wakeboard(ing)? only/i);
  const links=p.locator('.willyWind');assert.equal(await links.count(),7);
  for(let i=0;i<7;i++){
   const url=new URL(await links.nth(i).getAttribute('href'));

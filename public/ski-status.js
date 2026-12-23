@@ -22,19 +22,19 @@ function update() {
   }
   if (!next) {
     card.dataset.state='none';
-    title.textContent='No ski or wake window';
+    title.textContent='Daylight wind forecast';
     detail.textContent='No daylight wind at or below 15 km/h in the forecast';
     return;
   }
   const end=clock.format(next.end*1000);
   card.dataset.state=next.active?'now':'next';
   const both=waterSport(next.speed)==='both';
-  const sport=both?'Slalom + wakeboard':'Wakeboard only';
   const image=card.querySelector('img');
   image.src=both?'./ski-wake.svg?v=wind15':'./wake-only.svg?v=wind15';
-  title.textContent=sport+(next.active?' now':' · '+dayTime.format(next.start*1000));
+  image.alt=both?'Slalom and wakeboarding':'Wakeboarding';
+  title.textContent=(next.active?'Now':dayTime.format(next.start*1000))+' – '+end;
   const gust=Number.isFinite(next.gust)?'gusts '+next.gust+' km/h':'gusts unavailable';
-  detail.textContent='Wind '+next.speed+' km/h · '+gust+' · until '+end;
+  detail.textContent='Wind '+next.speed+' km/h · '+gust;
 }
 
 async function refresh() {

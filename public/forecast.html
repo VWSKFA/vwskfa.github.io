@@ -27,11 +27,16 @@ a{color:#155781;text-underline-offset:.18em}h1{margin:1rem 0 0;font-size:clamp(1
 .lake-outlook[data-kind="wake"]{background:#dceef9;color:#164965}
 .lake-outlook img[src*="wake-only"]{width:3.2rem}
 @media(max-width:359px){#days .day-condition svg{width:2.35rem;height:2.35rem}#days .temp-high small{display:block;margin:0 0 2px}#days .day-metrics{grid-template-columns:.92fr 1.55fr 1.1fr}.willyWind svg{width:16px;height:16px}}
-.lake-outlook.daylight:not([hidden]){display:grid;gap:0;padding-block:.2rem;background:#e1f3ed;color:#124c40}
-.lake-outlook.daylight>div{display:flex;align-items:center;gap:.8rem;padding:.5rem 0}
-.lake-outlook.daylight>div+div{border-top:1px solid #bfded6}
-.lake-outlook.daylight .ski-mark{width:3.8rem;height:1.95rem;object-fit:contain}
-.lake-outlook.daylight small{display:block;color:#245f56;margin-top:.12rem;font-size:.86rem;font-weight:550}
+.lake-outlook.daylight:not([hidden]){display:flex;flex-wrap:wrap;align-items:stretch;gap:0;padding:.38rem 0;background:#e1f3ed;color:#124c40}
+.lake-outlook.daylight>div{flex:1 1 6rem;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.14rem;padding:.14rem .1rem;text-align:center;container-type:inline-size;line-height:1.22}
+.lake-outlook.daylight>div+div{box-shadow:inset 1px 0 #b9d9d0}
+.lake-outlook.daylight .ski-mark{width:3.8rem;height:1.75rem;object-fit:contain}
+.lake-outlook.daylight span{width:100%;display:flex;flex:1;flex-direction:column;font-size:clamp(.8rem,10cqi,.94rem);text-wrap:balance;overflow-wrap:anywhere}
+.lake-outlook.daylight small{display:block;color:#245f56;margin-top:auto;padding-top:.25rem;font-size:clamp(.77rem,8.8cqi,.86rem);font-weight:650}
+.lake-outlook.daylight .wind-band{font-size:clamp(.75rem,8.5cqi,.82rem);color:#315f58;font-weight:500;line-height:1.25;display:flex;align-items:center;justify-content:center;gap:.12rem;letter-spacing:-.02em}
+.lake-outlook.daylight .wind-band svg{width:1.13em;height:1.13em;flex:none}
+@container (max-width:9.8rem){.lake-outlook.daylight span{max-width:8.1rem}.lake-outlook.daylight small{padding-inline:.14rem}}
+@container (max-width:8.8rem){.lake-outlook.daylight span{max-width:6.8rem}}
 </style>
 <link rel="stylesheet" href="./forecast-cards.css?v=lakecards1">
 <link rel="stylesheet" href="./fire-ban.css?v=fireban1">
@@ -55,7 +60,7 @@ a{color:#155781;text-underline-offset:.18em}h1{margin:1rem 0 0;font-size:clamp(1
   </defs>
 </svg>
 <main>
-<nav><a href="./index.html?v=daywind1">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
+<nav><a href="./index.html?v=windrow1">Park conditions</a><a href="./radar.html">Rain &amp; wind map</a></nav>
 <header class="forecast-head"><h1><span>Waranga Basin</span>7-day forecast</h1>
 <p id="stamp" role="status">Loading forecast…</p>
 <a href="#days">Daily forecast ↓</a></header>
@@ -76,5 +81,5 @@ a{color:#155781;text-underline-offset:.18em}h1{margin:1rem 0 0;font-size:clamp(1
 <small>Daily model forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Rain chance is the highest hourly probability for each day. Wind direction is the prevailing direction the wind comes from. Wind and gust speeds are daily maxima at 10 m.</small>
 <small class="image-credit">Basin image: <a href="https://s2maps.eu/">EOX Sentinel-2 cloudless</a> · 2024 Copernicus imagery</small>
 </main>
-<script type="module" src="./forecast.js?v=daywind1"></script>
+<script type="module" src="./forecast.js?v=windrow1"></script>
 </html>
