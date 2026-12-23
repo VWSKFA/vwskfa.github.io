@@ -22,18 +22,41 @@ const calendar = new Intl.DateTimeFormat('en-CA', {
 const storageKey = 'park-weather-browser-day-v1';
 
 async function browserDay(day) {
-  function getOrCreate() {
-    const value = localStorage.getItem(storageKey);
-    if (value?.startsWith(day + '|') && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value.slice(11))) {
-      return value.slice(11);
-    }
-    const random = crypto.randomUUID();
-    localStorage.setItem(storageKey, day + '|' + random);
-    return localStorage.getItem(storageKey) === day + '|' + random ? random : null;
-  }
+  // A localStorage write can still be invisible in another tab after a
+  // Web Lock is released. Serialize this single daily value in a transaction.
+  // Keep the existing day's ID during migration. If storage is blocked, only
+  // count the opening, as before.
+  const valid = v => typeof v === 'string' && v.startsWith(day + '|') &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v.slice(11));
   try {
-    if (navigator.locks) return await navigator.locks.request(storageKey, getOrCreate);
-    return getOrCreate();
+    const previous = localStorage.getItem(storageKey);
+    return await new Promise(resolve => {
+      const open = indexedDB.open(storageKey, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('current');
+      open.onerror = open.onblocked = () => resolve(null);
+      open.onsuccess = () => {
+        const db = open.result;
+        try {
+          const tx = db.transaction('current', 'readwrite');
+          const store = tx.objectStore('current');
+          const read = store.get('day');
+          let record;
+          read.onsuccess = () => {
+            record = valid(read.result) ? read.result :
+              valid(previous) ? previous : day + '|' + crypto.randomUUID();
+            if (record !== read.result) store.put(record, 'day');
+          };
+          tx.onabort = () => resolve(null);
+          tx.oncomplete = () => {
+            if (previous !== null) {
+              try { localStorage.removeItem(storageKey); } catch { /* Already migrated. */ }
+            }
+            resolve(record.slice(11));
+          };
+        } catch { resolve(null); }
+        finally { db.close(); }
+      };
+    });
   } catch { return null; }
 }
 

@@ -39,6 +39,14 @@ const script=fs.readFileSync('public/page-opens.js','utf8');
   assert.equal(posts[3][1],'2026-12-21');assert.notEqual(posts[3][2],posts[2][2]);
   await open(b,after,()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}));await wait(5);
   assert.equal(posts[4].length,1);
+  // An upgrade must carry the same anonymous daily value over exactly once.
+  const migrated='2026-12-22|12345678-1234-4321-8123-123456789abc';
+  await open(a,'2026-12-22T01:00:00Z',()=>localStorage.setItem('park-weather-browser-day-v1','2026-12-22|12345678-1234-4321-8123-123456789abc'));
+  await wait(6);assert.equal(posts[5][2],migrated.slice(11));
+  assert.equal(await a.evaluate(()=>localStorage.getItem('park-weather-browser-day-v1')),null);
+  await open(b,'2026-12-22T02:00:00Z');await wait(7);assert.equal(posts[6][2],posts[5][2]);
+  await open(a,'2026-12-22T02:10:00Z',()=>Object.defineProperty(window,'indexedDB',{get(){throw new Error('blocked')}}));await wait(8);
+  assert.equal(posts[7].length,1);
   console.log('PASS simultaneous tabs, repeated opens, Melbourne rollover, sign-in marker withheld, storage blocked');
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
