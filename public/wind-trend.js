@@ -1,4 +1,4 @@
-import {zone} from './forecast-source.js?v=skicard1';
+import {zone} from './forecast-source.js?v=wind15';
 
 const chart=document.getElementById('wind-chart');
 const readout=document.getElementById('wind-reading');
@@ -22,8 +22,8 @@ export function drawWindTrend(hours,now) {
   const ceiling=Math.max(20,Math.ceil(Math.max(...values)/10)*10);
   const y=value=>bottom-(bottom-top)*value/ceiling;
   const fragment=document.createDocumentFragment();
-  for (const value of new Set([0,ceiling/2,ceiling,10])) {
-    fragment.append(element('line',{x1:left,x2:right,y1:y(value),y2:y(value),class:value===10?'threshold':'grid'}));
+  for (const value of new Set([0,ceiling/2,ceiling,10,15])) {
+    fragment.append(element('line',{x1:left,x2:right,y1:y(value),y2:y(value),class:value===10?'threshold':value===15?'threshold wake':'grid'}));
     fragment.append(element('text',{x:left-4,y:y(value)+3,'text-anchor':'end'},value));
   }
   for (const i of [0,8,16,23]) {

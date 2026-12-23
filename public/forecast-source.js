@@ -34,8 +34,13 @@ hourlyWindUrl.searchParams.set('hourly','wind_speed_10m,wind_gusts_10m,wind_dire
 hourlyWindUrl.searchParams.set('forecast_hours','48');
 hourlyWindUrl.searchParams.set('timeformat','unixtime');
 
+export function waterSport(speed) {
+  if (!Number.isFinite(speed) || speed < 0 || speed > 15) return null;
+  return speed <= 10 ? 'both' : 'wake';
+}
+
 export function skiWind(speed) {
-  return Number.isFinite(speed) && speed >= 0 && speed < 10;
+  return waterSport(speed) !== null;
 }
 
 export function windHours(hourly, now) {
@@ -85,7 +90,7 @@ export function skiOutlook(hours,sunlight,now) {
   const first=windows.findIndex(Boolean);
   if (first<0) return {windows,window:null};
   let last=first;
-  while(windows[last+1] && windows[last+1][0]===windows[last][1]) last++;
+  while(windows[last+1] && waterSport(hours[last+1].speed)===waterSport(hours[first].speed) && windows[last+1][0]===windows[last][1]) last++;
   const start=windows[first][0], end=windows[last][1];
   return {windows,window:{start,end,active:start===now,speed:hours[first].speed,gust:hours[first].gust}};
 }
@@ -95,8 +100,9 @@ export function skiOutlook(hours,sunlight,now) {
 export function dailyLakeOutlook(maxWind, sun, hours, now) {
   if (!sun || now >= sun[1]) return null;
   const daylight = skiPeriod(maxWind, now, Infinity, sun);
-  if (daylight) return {kind:'ski', allDay:true};
+  if (daylight && waterSport(maxWind)==='both') return {kind:'ski', allDay:true};
   const {window} = skiOutlook(hours, [sun], now);
-  if (window) return {kind:'ski', window};
-  return Number.isFinite(maxWind) && maxWind >= 10 ? {kind:'chop'} : null;
+  if (window) return {kind:waterSport(window.speed)==='both'?'ski':'wake', window};
+  if (daylight) return {kind:'wake',allDay:true};
+  return Number.isFinite(maxWind) && maxWind > 15 ? {kind:'chop'} : null;
 }

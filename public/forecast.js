@@ -1,7 +1,7 @@
 import {markBans} from './fire-ban.js?v=fireban1';
-import {drawWindTrend} from './wind-trend.js?v=windtrend1';
+import {drawWindTrend} from './wind-trend.js?v=wind15';
 import {parkData} from './park-data.js';
-import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook} from './forecast-source.js?v=sunnies1';
+import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook, waterSport} from './forecast-source.js?v=wind15';
 
 const conditions = new Map([
   [0,['Clear','sun']],[1,['Mostly clear','fair']],[2,['Partly cloudy','partly']],[3,['Overcast','overcast']],
@@ -21,10 +21,11 @@ async function json(url) {
   if (!response.ok) throw Error('Forecast unavailable');
   return response.json();
 }
-function skiMark() {
+function skiMark(speed) {
+  const both=waterSport(speed)==='both';
   const image=document.createElement('img');
-  image.src='./ski-boat.svg';image.className='ski-mark';
-  image.alt='Daylight skiing wind below 10 km/h';
+  image.src=both?'./ski-wake.svg?v=wind15':'./wake-only.svg?v=wind15';image.className='ski-mark';
+  image.alt=both?'Slalom and wakeboarding':'Wakeboarding only';
   return image;
 }
 
@@ -107,6 +108,16 @@ function display(data) {
         detail.textContent = note;
         reading.append(detail);
       }
+      if (label==='Max wind') {
+        const link=document.createElement('a');
+        link.className='willyWind';
+        link.href='https://www.willyweather.com.au/graphs.html?startDate='+day+'&graph=outlook:1,location:13472,series=order:0,id:sunrisesunset,type:forecast,series=order:1,id:wind,type:forecast';
+        link.rel='noreferrer';
+        link.setAttribute('aria-label','Max wind '+reading.textContent+' · Waranga on '+date.textContent+' · WillyWeather');
+        link.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8h8a3 3 0 1 0-3-3M2 12h16a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg>';
+        link.append(...reading.childNodes);
+        reading.append(link);
+      }
       group.append(term,reading);
       metrics.append(group);
     }
@@ -156,15 +167,16 @@ function updateLakeOutlook() {
     const image = document.createElement('img');
     image.alt = '';
     cell.dataset.kind = outlook.kind;
-    const ski = outlook.kind === 'ski';
-    image.src = ski ? './ski-boat.svg' : './choppy-water.svg';
+    const ski = outlook.kind === 'ski',wake=outlook.kind==='wake';
+    image.src = ski ? './ski-wake.svg?v=wind15' : wake ? './wake-only.svg?v=wind15' : './choppy-water.svg';
     let text = 'Chop possible at peak wind';
-    if (ski) {
-      text = 'Ski forecast · light winds in daylight';
+    if (ski||wake) {
+      const sport=ski?'Slalom + wakeboard':'Wakeboard only';
+      text = sport+' · daylight';
       if (outlook.window) {
         const w = outlook.window;
         const end = clockLabel.format(w.end*1000);
-        text = w.active ? 'Ski window now · until '+end : 'Ski window · '+clockLabel.format(w.start*1000)+'–'+end;
+        text = w.active ? sport+' now · until '+end : sport+' · '+clockLabel.format(w.start*1000)+'–'+end;
       }
     }
     cell.replaceChildren(image,document.createTextNode(text));
@@ -189,12 +201,12 @@ function displayHourly(data) {
   document.getElementById('wind-trend').hidden=false;
   const {windows,window:next}=skiOutlook(hours,sunlight,now);
   if (next) {
-    summary.replaceChildren(skiMark(),document.createTextNode(' Daylight wind below 10 km/h · '+
+    summary.replaceChildren(skiMark(next.speed),document.createTextNode((waterSport(next.speed)==='both'?' Slalom + wakeboard · ':' Wakeboard only · ')+
       windowLabel.format(next.start*1000)+' to '+clockLabel.format(next.end*1000)));
   } else {
     summary.textContent=sunlight.some(Boolean)
-      ? 'No daylight skiing window in the available wind forecast.'
-      : 'Skiing forecast needs local sunrise and sunset times.';
+      ? 'No daylight slalom or wakeboard window in the available wind forecast.'
+      : 'Water sports forecast needs local sunrise and sunset times.';
   }
   const rows=hours.map((h,i)=>{
     const row=document.createElement('tr');
@@ -203,7 +215,7 @@ function displayHourly(data) {
     const speed=row.insertCell();speed.textContent=fmt(h.speed,'');
     const period=windows[i];
     if (period) {
-      speed.append(skiMark());
+      speed.append(skiMark(h.speed));
       if (period[0]>Math.max(h.time,now) || period[1]<h.time+3600) {
         const bounds=document.createElement('small');
         bounds.className='ski-bounds';
@@ -216,7 +228,7 @@ function displayHourly(data) {
   });
   document.getElementById('hourly-wind').replaceChildren(...rows);
   document.getElementById('wind-detail').hidden=false;
-  document.getElementById('wind-stamp').textContent='Open-Meteo forecast retrieved '+time.format(new Date(data.retrieved))+'. The skier marks wind below 10 km/h between local sunrise and sunset. Gusts can be higher.';
+  document.getElementById('wind-stamp').textContent='Open-Meteo forecast retrieved '+time.format(new Date(data.retrieved))+'. Daylight forecast wind only. Slalom and wakeboarding up to 10 km/h, wakeboarding only above 10 through 15 km/h. Check gusts and lake conditions before heading out.';
   return true;
 }
 async function loadHourly() {

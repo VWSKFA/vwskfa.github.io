@@ -42,7 +42,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
     const bounds=await chart.boundingBox();
     await page.touchscreen.tap(bounds.x+23/360*bounds.width,bounds.y+bounds.height/2);
     assert.equal(await chart.getAttribute('aria-valuenow'),'1');
-    assert.equal(await chart.locator('line.threshold').count(),1);
+    assert.equal(await chart.locator('line.threshold').count(),2);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     console.log('Verified both series for 24 hours against the table, threshold, touch and keyboard at 320px:',url);
   } finally { await browser.close(); }

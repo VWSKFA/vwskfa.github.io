@@ -17,7 +17,7 @@ assert.equal(hasWindForecast(wind),true,'Calm is valid');
 assert.equal(hasWindForecast({...wind,wind_speed_10m_max:Array(7).fill(null)}),false);
 assert.deepEqual([0,90,193,270,330,360,null,-1,361].map(windDirection),['N','E','SSW','W','NNW','N','—','—','—']);
 
-assert.deepEqual([null,undefined,-1,0,9.9,10,10.1].map(skiWind),[false,false,false,true,true,false,false]);
+assert.deepEqual([null,undefined,-1,0,9.9,10,10.1].map(skiWind),[false,false,false,true,true,true,true]);
 assert.equal(hourlyWindUrl.searchParams.get('timeformat'),'unixtime');
 const start=Date.UTC(2026,10,28)/1000;
 const h={time:[start-3600,start,start+3600,start+86400],wind_speed_10m:[0,9.9,null,5],wind_gusts_10m:[0,22,12,10],wind_direction_10m:[0,180,200,90]};

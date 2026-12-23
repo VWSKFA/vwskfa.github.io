@@ -1,6 +1,6 @@
 // The basin has a wind forecast. No on-water wind sensor is connected.
 import {parkData} from './park-data.js';
-import {daylightPeriods,skiOutlook,windHours,zone} from './forecast-source.js?v=skicard1';
+import {waterSport,daylightPeriods,skiOutlook,windHours,zone} from './forecast-source.js?v=wind15';
 
 const card=document.getElementById('ski-status');
 const title=document.getElementById('ski-title'), detail=document.getElementById('ski-detail');
@@ -16,19 +16,23 @@ function update() {
   const {window:next}=skiOutlook(hours,sun,now);
   if (!(age>=0 && age<6*3600) || !hours.some(h=>Number.isFinite(h.speed)) || !sun.some(Boolean)) {
     card.dataset.state='unknown';
-    title.textContent='Ski forecast unavailable';
+    title.textContent='Wind forecast unavailable';
     detail.textContent='See hourly wind and gusts';
     return;
   }
   if (!next) {
     card.dataset.state='none';
-    title.textContent='Ski forecast · no window';
-    detail.textContent='No daylight wind below 10 km/h in the available hours';
+    title.textContent='No ski or wake window';
+    detail.textContent='No daylight wind at or below 15 km/h in the forecast';
     return;
   }
   const end=clock.format(next.end*1000);
   card.dataset.state=next.active?'now':'next';
-  title.textContent=next.active?'Ski forecast · light winds now':'Next ski window · '+dayTime.format(next.start*1000);
+  const both=waterSport(next.speed)==='both';
+  const sport=both?'Slalom + wakeboard':'Wakeboard only';
+  const image=card.querySelector('img');
+  image.src=both?'./ski-wake.svg?v=wind15':'./wake-only.svg?v=wind15';
+  title.textContent=sport+(next.active?' now':' · '+dayTime.format(next.start*1000));
   const gust=Number.isFinite(next.gust)?'gusts '+next.gust+' km/h':'gusts unavailable';
   detail.textContent='Wind '+next.speed+' km/h · '+gust+' · until '+end;
 }
