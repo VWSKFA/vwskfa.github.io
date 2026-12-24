@@ -133,14 +133,21 @@ async function verify(browser, width) {
     }
   }
   assert.equal(await chip.innerText(),'Park sign-in');
-  assert.equal(await chip.getAttribute('href'),register);
+  assert.equal(await chip.getAttribute('href'),register+'#returning');
   for(const value of [false,'offline','true']){
     permission=value;await recheck();await chip.waitFor({state:'detached'});
     permission=true;await recheck();await chip.waitFor();
   }
   for(const check of checks)assert.deepEqual(check,{method:'POST',body:key,ref:undefined,cookie:undefined});
-  await chip.tap();await page.waitForURL(register,{timeout:3000});
+  await chip.tap();await page.waitForURL(register+'#returning',{timeout:3000});
   assert.deepEqual(attempts[offset+1],['GET',register,undefined,true]);assert.deepEqual(errors,[]);
+  await page.goto(start,{waitUntil:'domcontentloaded'});await ready();await chip.waitFor();
+  const rect=await map.boundingBox();
+  await touch('touchStart',[{x:Math.round(rect.x+rect.width/2),y:Math.round(rect.y+rect.height/2)}]);
+  await page.waitForTimeout(1150);await touch('touchEnd');
+  await page.waitForURL(register+'#returning',{timeout:3000});
+  assert.deepEqual(attempts.slice(offset+2),[['GET',register,undefined,true]]);
+  assert.deepEqual(errors,[]);
   console.log(width,'verified sign-in placement, revocation, errors, privacy, and tap');
   await page.close();
 }

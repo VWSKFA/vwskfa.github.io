@@ -63,7 +63,7 @@ async function verifyDisplay() {
     }
     const link = document.createElement('a');
     link.className = 'history-open park-signin';
-    link.href = register;
+    link.href = register+'#returning';
     link.rel = 'noreferrer';
     link.textContent = 'Park sign-in';
     header.parentElement.classList.add('with-signin');
@@ -91,7 +91,7 @@ function openRegister() {
   if (document.hidden) return;
   const link = document.createElement('a');
   const key = marker(true);
-  link.href = key ? register+'#weather='+key : register;
+  link.href = header?.querySelector('.park-signin') ? register+'#returning' : key ? register+'#weather='+key : register;
   link.rel = 'noreferrer';
   link.click();
 }
