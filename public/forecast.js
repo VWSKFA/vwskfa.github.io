@@ -1,5 +1,6 @@
 import {markBans} from './fire-ban.js?v=fireban1';
 import {drawWindTrend} from './wind-trend.js?v=wind15';
+import {observed,localStation,currentLimit} from './station.js?v=station1';
 import {parkData} from './park-data.js';
 import {outlookUrl, usable, zone, hasWindForecast, windDirection, hourlyWindUrl, windHours, daylightPeriods, dailyLakeOutlook, skiOutlook, waterSport} from './forecast-source.js?v=daywind1';
 
@@ -22,8 +23,8 @@ async function json(url) {
   if (!response.ok) throw Error('Forecast unavailable');
   return response.json();
 }
-function skiMark(speed) {
-  const both=waterSport(speed)==='both';
+function skiMark(sport) {
+  const both=sport==='both';
   const image=document.createElement('img');
   image.src=both?'./ski-wake.svg?v=wind15':'./wake-only.svg?v=wind15';image.className='ski-mark';
   image.alt=both?'Slalom and wakeboarding':'Wakeboarding';
@@ -126,7 +127,10 @@ function display(data) {
     lake.className = 'lake-outlook';
     lake.dataset.index = i;
     lake.hidden = true;
-    row.append(date, cell, temperature, metrics, lake);
+    const notice=document.createElement('div');
+    notice.className='wind-notice';
+    notice.hidden=true;
+    row.append(date, cell, temperature, metrics, notice, lake);
     rows.push(row);
   });
   list.replaceChildren(...rows);list.hidden=!rows.length;
@@ -154,28 +158,63 @@ async function load() {
 const hourLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',timeZoneName:'short'});
 const windowLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',hour:'numeric',minute:'2-digit'});
 const clockLabel=new Intl.DateTimeFormat('en-AU',{timeZone:zone,hour:'numeric',minute:'2-digit'});
+// Keep forecast numbers intact. Only the current hour's activity advice
+// depends on the station, even when the model merged several hours.
+let check, checkBucket;
+async function refreshCheck() {
+  const bucket=Math.floor(Date.now()/300000);
+  if (bucket===checkBucket) return;
+  checkBucket=bucket;
+  const reading=await (localStation ? observed().then(rows=>rows.at(-1)) : parkData('activityCheck').catch(()=>null));
+  if (bucket!==checkBucket) return;
+  check=reading;
+  if (hourlyForecast) displayHourly(hourlyForecast);
+  else updateLakeOutlook();
+}
+function checkedWindows(bands,now) {
+  const windows=bands.map(w=>({...w,sport:waterSport(w.speed)}));
+  const first=windows[0];
+  const limit=currentLimit(check,now);
+  if (!first?.active || limit==='both' || (limit==='wake' && first.sport==='wake')) return {windows};
+  const boundary=(Math.floor(now/3600)+1)*3600;
+  if (first.end>boundary) {
+    windows.splice(1,0,{...first,start:boundary,active:false});
+    first.end=boundary;
+  }
+  if (limit==='wake') {
+    first.sport='wake';
+    return {windows};
+  }
+  windows.shift();
+  return {windows,notice:limit==='hold'?'Wind too strong':'Wind check unavailable'};
+}
 function updateLakeOutlook() {
   if (!dailyForecast) return;
-  const now = Date.now()/1000;
+  const now = Math.floor(Date.now()/1000);
   const age = forecast => (now - Date.parse(forecast?.retrieved)/1000);
   const fresh = forecast => age(forecast) >= 0 && age(forecast) < 6*3600;
   const hours = fresh(hourlyForecast) ? windHours(hourlyForecast.hourly, now, 7*24) : [];
   for (const cell of document.querySelectorAll('#days .lake-outlook')) {
     const i = Number(cell.dataset.index);
     const outlook = fresh(dailyForecast) && dailyLakeOutlook(dailyForecast.daily.wind_speed_10m_max?.[i], sunlight[i], hours, now);
-    cell.hidden = !outlook;
-    if (!outlook) continue;
-    cell.dataset.kind = outlook.kind;
+    const notice=cell.previousElementSibling;
+    const guide=checkedWindows(outlook?.windows ?? [],now);
+    const dailyOnly=outlook?.allDay && sunlight[i][0]<=now;
+    notice.textContent=guide.notice ? 'Now · '+guide.notice : dailyOnly ? 'Hourly wind unavailable' : '';
+    notice.hidden=!notice.textContent;
+    cell.hidden=!outlook || dailyOnly || (!!outlook.windows && !guide.windows.length);
+    if (cell.hidden) { cell.replaceChildren(); continue; }
+    cell.dataset.kind = outlook.windows ? (guide.windows[0].sport==='both'?'ski':'wake') : outlook.kind;
     cell.classList.toggle('daylight',!!outlook.windows);
     if (outlook.windows) {
-      const count=outlook.windows.length;
+      const count=guide.windows.length;
       cell.style.setProperty('--windows',count);
       cell.classList.toggle('multi',count>1);
       cell.classList.toggle('crowded',count>2);
-      cell.replaceChildren(...outlook.windows.map(w=>{
+      cell.replaceChildren(...guide.windows.map(w=>{
         const row=document.createElement('div');
-        const icon=skiMark(w.speed);
-        const both=waterSport(w.speed)==='both';
+        const icon=skiMark(w.sport);
+        const both=w.sport==='both';
         const times=document.createElement('small');
         const clock=t=>clockLabel.format(t*1000).replace(':00','').replace(/\s/g,'');
         const end=clock(w.end),start=w.active?'Now':clock(w.start);
@@ -217,9 +256,13 @@ function displayHourly(data) {
   updateLakeOutlook();
   drawWindTrend(hours,now);
   document.getElementById('wind-trend').hidden=false;
-  const {windows,window:next}=skiOutlook(hours,sunlight,now);
-  if (next) {
-    summary.replaceChildren(skiMark(next.speed),document.createTextNode((waterSport(next.speed)==='both'?' Slalom + wakeboard · ':' Wakeboarding · ')+
+  const {windows,bands}=skiOutlook(hours,sunlight,now);
+  const guide=checkedWindows(bands,now);
+  const next=guide.windows[0];
+  if (guide.notice) {
+    summary.textContent='Now · '+guide.notice;
+  } else if (next) {
+    summary.replaceChildren(skiMark(next.sport),document.createTextNode((next.sport==='both'?' Slalom + wakeboard · ':' Wakeboarding · ')+
       windowLabel.format(next.start*1000)+' to '+clockLabel.format(next.end*1000)));
   } else {
     summary.textContent=sunlight.some(Boolean)
@@ -232,8 +275,9 @@ function displayHourly(data) {
     row.insertCell().textContent=h.speed===0?'—':windDirection(h.direction);
     const speed=row.insertCell();speed.textContent=fmt(h.speed,'');
     const period=windows[i];
-    if (period) {
-      speed.append(skiMark(h.speed));
+    const active=period?.[0]===now;
+    if (period && !(active && guide.notice)) {
+      speed.append(skiMark(active ? next.sport : waterSport(h.speed)));
       if (period[0]>Math.max(h.time,now) || period[1]<h.time+3600) {
         const bounds=document.createElement('small');
         bounds.className='ski-bounds';
@@ -246,7 +290,7 @@ function displayHourly(data) {
   });
   document.getElementById('hourly-wind').replaceChildren(...rows);
   document.getElementById('wind-detail').hidden=false;
-  document.getElementById('wind-stamp').textContent='Open-Meteo forecast retrieved '+time.format(new Date(data.retrieved))+'. Daylight wind guide. The slalom icon appears up to 10 km/h and the wakeboard icon up to 15 km/h. Check gusts and lake conditions before heading out.';
+  document.getElementById('wind-stamp').textContent='Open-Meteo forecast retrieved '+time.format(new Date(data.retrieved))+'. Daylight wind guide. Slalom up to 10 km/h, wakeboarding up to 15 km/h. Current activity icons also require a recent wind and gust check. Check gusts and lake conditions before heading out.';
   return true;
 }
 async function loadHourly() {
@@ -262,12 +306,14 @@ async function loadHourly() {
   } catch {}
   if (!shown) document.getElementById('ski-window').textContent='Hourly wind forecast unavailable.';
 }
+refreshCheck();
 load();
 loadHourly();
 
 // An open forecast must drop an expired window even without a reload.
 let lastRefreshHour=Math.floor(Date.now()/3600000);
 function updateDaylight() {
+  refreshCheck();
   if (dailyForecast) display(dailyForecast);
   else if (hourlyForecast) displayHourly(hourlyForecast);
   const hour=Math.floor(Date.now()/3600000);
@@ -282,3 +328,4 @@ function onMinute() {
 }
 setTimeout(onMinute,60000-Date.now()%60000);
 document.addEventListener('visibilitychange',()=>{if (!document.hidden) updateDaylight();});
+window.addEventListener('pageshow',event=>{if(event.persisted) updateDaylight();});
