@@ -75,3 +75,6 @@ function nextMinute() {
 refresh();
 setTimeout(nextMinute,60000-Date.now()%60000);
 document.addEventListener('visibilitychange',()=>{if (!document.hidden) tick();});
+// A restored forecast round trip may skip visibilitychange on mobile Safari.
+// Re-evaluate the observation age immediately and share the normal feed refresh.
+window.addEventListener('pageshow',event=>{if(event.persisted)tick();});
