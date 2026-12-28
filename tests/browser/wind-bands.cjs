@@ -10,6 +10,9 @@ const start=process.argv[2]||'https://preview.invalid/';
  const errors=[],counts=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.clock.setFixedTime(new Date(Date.parse(fixture.windOutlook.retrieved)+1000));
+ // Isolate the original model cutoffs with a fresh, non-restricting observation.
+ // observed-wind.cjs separately covers missing, stale and limiting checks.
+ fixture.activityCheck={time:Date.parse(fixture.windOutlook.retrieved)/1000,limit:'both'};
  const h=fixture.windOutlook.hourly;
  const offsets=h.time.indexOf(Math.floor(Date.parse(fixture.windOutlook.retrieved)/3600000)*3600);
  assert(offsets>=0);

@@ -1,3 +1,4 @@
+import {observed,recent} from './station.js?v=station1';
 import {parkData} from './park-data.js';
 import {dailyUrl,storageTrends,parkStorageTrends,headGaugeTrends} from './storage-history.js?v=parkweek1';
 const el = id => document.getElementById(id);
@@ -130,7 +131,10 @@ function condition(code,day){
 }
 async function loadWeather(){
   try{
-    let weather=await parkData('weather');
+    const [model,rows]=await Promise.all([parkData('weather'),observed()]);
+    let weather=model;
+    const last=rows.at(-1);
+    const station=recent(last?.time)?last:null;
     if(weather.saved){
       try {
         const live=await fetch('https://api.open-meteo.com/v1/forecast?latitude=-36.58669&longitude=145.0175&current=temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day,uv_index&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,pressure_msl,wind_speed_10m,weather_code,uv_index&past_days=2&forecast_days=2&timeformat=unixtime&timezone=Australia%2FMelbourne&daily=uv_index_max',{signal:AbortSignal.timeout(6000)});
@@ -143,7 +147,8 @@ async function loadWeather(){
     if(i<0||c.time-h.time[i]>=3600)throw Error();
     const next=i+1;
     el('wxstamp').textContent=(weather.saved?'Saved model · ':'Model · ')+stamp(c.time);
-    el('temperature').textContent=fmt(c.temperature_2m,'°C');
+    if(station&&num(station.temperature_2m))el('wxstamp').textContent=stamp(station.time);
+    el('temperature').textContent=fmt(station&&num(station.temperature_2m)?station.temperature_2m:c.temperature_2m,'°C');
     const [desc,icon]=condition(c.weather_code,c.is_day);
     const wet=h.weather_code?.[next];
     const forecastRain=num(wet)&&condition(wet,1)[1]==='rain';
@@ -152,15 +157,27 @@ async function loadWeather(){
     const buttons=[];
     for(const [key,label,unit] of fields){
       const rain=key==='precipitation_probability';
-      const v=rain?h[key]?.[next]:c[key];
+      const pressure=key==='pressure_msl';
+      const at=pressure?'pressureTime':'time';
+      const measured=station&&recent(station[at])&&num(station[key]);
+      const v=measured?station[key]:rain?h[key]?.[next]:c[key];
       const values=h.time.flatMap((t,k)=> t>c.time-86400 && t<=c.time ? [[stamp(t),h[key]?.[k]]] : []);
       series.set(key,{label,unit,values,period:rain?'Last 24 hourly model probabilities · rainfall likelihood':'Past 24 hours · hourly model estimates'});
+      if(measured){
+        const seen=new Map();
+        for(const r of rows)if(num(r[at])&&r[at]<=station[at]&&r[at]>station[at]-86400)seen.set(r[at],num(r[key])?r[key]:null);
+        series.set(key,{label,unit,values:[...seen].map(([t,value])=>[stamp(t),value]),period:'Bureau of Meteorology · '+(pressure?'Shepparton':'Tatura')+' · '+stamp(station[at])});
+      }
       const btn=document.createElement('button');btn.className='metric';
       const a=document.createElement('span'),b=document.createElement('b');
       a.textContent=rain&&h.time[next]?'Rain by '+time(h.time[next]).replace(':00',''):label;
-      btn.disabled=!values.some(([,value])=>num(value));
+      btn.disabled=!series.get(key).values.some(([,value])=>num(value));
       if(key==='temperature_2m') el('temp-trend').disabled=btn.disabled;
       b.textContent=fmt(v,unit);
+      if(measured&&key==='wind_speed_10m'&&station.direction){
+        a.textContent+=' · '+station.direction;
+      }
+      if(station&&!measured&&['pressure_msl','wind_speed_10m','relative_humidity_2m'].includes(key))b.textContent+=' (model)';
       if(key!=='temperature_2m' && !btn.disabled){
         const link=document.createElement('span');
         link.className='trend-link';
@@ -196,13 +213,16 @@ async function loadWeather(){
     }
     peakTile.append(peakLabel,peakValue);
     el('metrics').replaceChildren(...buttons,peakTile);
-    const j=h.time.indexOf(h.time[i]-10800), end=h.pressure_msl?.[i], start=h.pressure_msl?.[j];
+    const measuredPressure=station&&recent(station.pressureTime)&&num(station.pressure_msl);
+    const j=h.time.indexOf(h.time[i]-10800);
+    const end=measuredPressure?station.pressure_msl:h.pressure_msl?.[i];
+    const start=measuredPressure?rows.find(r=>r.pressureTime===station.pressureTime-10800)?.pressure_msl:h.pressure_msl?.[j];
     if(num(end)&&num(start)){
       const delta=Math.round((end-start)*10)/10;
-      el('change').textContent='Pressure '+(delta<0?'fell '+fmt(-delta,' hPa'):delta>0?'rose '+fmt(delta,' hPa'):'held steady')+' over 3 hours to '+time(h.time[i])+'.';
+      el('change').textContent='Pressure '+(delta<0?'fell '+fmt(-delta,' hPa'):delta>0?'rose '+fmt(delta,' hPa'):'held steady')+' over 3 hours to '+time(measuredPressure?station.pressureTime:h.time[i])+'.';
     }else el('change').textContent='Three-hour pressure change unavailable.';
   }catch{
-    el('wxstamp').textContent=el('metrics').children.length?'Refresh unavailable · previous model reading shown.':'Weather feed unavailable. Try again shortly.';
+    el('wxstamp').textContent=el('metrics').children.length?'Refresh unavailable · previous readings shown.':'Weather feed unavailable. Try again shortly.';
   }
 }
 let latestGmwChange='';

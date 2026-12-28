@@ -595,3 +595,5 @@ body.safari-toolbar-swipe::after {content:"";display:block;height:1px}
 @media(max-width:380px) and (max-height:570px){
  .park-overview .park-head>#ski-status{grid-area:2/1;margin:.1rem 0 0}
 }
+.park-head #ski-status[data-state=hold]{background:#ffefda;border-color:#cf8124;color:#6a3508}
+.park-head #ski-status:is([data-state=hold],[data-state=unknown])>span{flex-wrap:wrap;row-gap:0}
