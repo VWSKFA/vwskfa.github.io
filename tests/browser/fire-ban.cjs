@@ -37,6 +37,34 @@ const entry=()=>({declared:true,checked:start/1000});
     assert.deepEqual(await badges.evaluateAll(a=>a.map(x=>x.dataset.date)),dates.slice(0,home?1:2));
     assert.ok(await badges.first().evaluate(a=>a.href.includes('/northern-country-fire-district')));
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    // Only the current Melbourne day's warning should fade. The colour
+    // changes without fading the copy, moving the link or hiding the icon.
+    const badge=badges.first()
+    const samples=await badge.evaluate(el=>{
+     const anim=el.getAnimations().find(a=>a.animationName==='ban-shade')
+     if(!anim)return []
+     anim.pause()
+     const duration=anim.effect.getTiming().duration
+     return [0,duration/2,duration,2*duration].map(time=>{
+      anim.currentTime=time
+      const c=getComputedStyle(el)
+      return [c.backgroundColor,c.color,c.opacity,el.offsetWidth,el.offsetHeight]
+     })
+    })
+    assert.equal(samples.length,4,'Current fire ban should fade')
+    const [light,middle,dark,again]=samples
+    assert.deepEqual(light,again)
+    assert.deepEqual(light.slice(1),dark.slice(1))
+    assert.equal(light[2],'1')
+    const luminance=css=>css.match(/\d+/g).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
+     .reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)
+    assert(luminance(light[0])>luminance(middle[0])&&luminance(middle[0])>luminance(dark[0]))
+    assert((luminance(dark[0])+.05)/(luminance(dark[1])+.05)>=4.5)
+    if(!home)assert.equal(await badges.last().evaluate(el=>el.getAnimations().length),0)
+    await p.emulateMedia({reducedMotion:'reduce'})
+    assert.equal(await badge.evaluate(el=>el.getAnimations().length),0)
+    assert(await badge.isVisible())
+    await p.emulateMedia({reducedMotion:'no-preference'})
     if(!home){
      assert.equal(await p.locator('#days li').count(),7);
      assert.equal(await p.locator('#days .day-condition svg').count(),7);
@@ -48,6 +76,7 @@ const entry=()=>({declared:true,checked:start/1000});
     await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     await p.waitForFunction(day=>document.querySelector('.fire-ban')?.dataset.date===day,dates[1]);
     assert.equal(await badges.count(),1);
+    assert.equal(await badges.first().evaluate(el=>getComputedStyle(el).animationName),'ban-shade')
     fireBans.days[dates[1]].declared=false;
     await p.clock.setFixedTime(start+10*60000);
     await p.evaluate(()=>window.dispatchEvent(new Event('online')));

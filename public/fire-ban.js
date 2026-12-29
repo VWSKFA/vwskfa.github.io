@@ -21,10 +21,15 @@ export function markBans() {
       existing?.remove();
       continue;
     }
-    if (existing?.dataset.date === date) continue;
+    const current = date === today;
+    if (existing?.dataset.date === date) {
+      existing.classList.toggle('is-today', current);
+      continue;
+    }
     existing?.remove();
     const link = document.createElement('a');
     link.className = 'fire-ban';
+    link.classList.toggle('is-today', current);
     link.href = source;
     link.dataset.date = date;
     link.setAttribute('aria-label','Total Fire Ban, Northern Country, '+date+'. Check CFA details');

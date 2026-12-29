@@ -4,6 +4,20 @@
   border-radius: .65rem; padding: .2rem .55rem; font-size: .89rem;
   line-height: 1.15; font-weight: 750; text-decoration: none; white-space: nowrap;
 }
+/* Animate only the surface. Keep the text and CFA symbol fully visible. */
+.fire-ban.is-today {
+  background-color: #ffb1ab;
+  border-color: #c73537;
+  color: #420607;
+}
+.fire-ban.is-today span {border-color: #9a3535}
+@media (prefers-reduced-motion: no-preference) {
+  .fire-ban.is-today {animation: ban-shade 2.4s ease-in-out infinite alternate}
+  @keyframes ban-shade {
+    from {background-color: #ffe2df}
+    to {background-color: #f46a69}
+  }
+}
 .fire-ban img {width: 1.6rem; height: 1.6rem; flex: none}
 .fire-ban:hover, .fire-ban:focus-visible {text-decoration: underline}
 .park-head > .fire-ban {display:flex; grid-column:1/-1; margin-top:.2rem}

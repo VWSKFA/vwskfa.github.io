@@ -1,4 +1,4 @@
-import {markBans} from './fire-ban.js?v=fireban1';
+import {markBans} from './fire-ban.js?v=banfade1';
 import {drawWindTrend} from './wind-trend.js?v=wind15';
 import {observed,localStation,currentLimit} from './station.js?v=station1';
 import {parkData} from './park-data.js';
